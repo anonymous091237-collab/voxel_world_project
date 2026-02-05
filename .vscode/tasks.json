@@ -1,0 +1,60 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+
+    {
+      "label": "compile current file",
+      "type": "shell",
+      "command": "g++",
+      "args": [
+        "-g",
+        "-c",
+        "${file}",
+        "-o",
+        "${workspaceFolder}/build/${fileBasenameNoExtension}.o",
+        "-I${workspaceFolder}/include"
+      ],
+      "problemMatcher": ["$gcc"]
+    },
+
+    {
+      "label": "link all",
+      "type": "shell",
+      "command": "g++",
+      "args": [
+        "build/main.o",
+        "build/camera.o",
+        "build/texture_loader.o",
+        "build/chunk.o",
+        "build/world_gen.o",
+        "build/blockoutline.o",
+        "build/crosshair.o",
+        "build/physics.o",
+
+        "-L${workspaceFolder}/lib",
+        "-lmingw32",
+        "-lglew32",
+        "-lopengl32",
+        "-lSDL2main",
+        "-lSDL2",
+
+        "-o",
+        "main.exe"
+      ],
+      "problemMatcher": ["$gcc"]
+    },
+
+    {
+      "label": "Build Project",
+      "dependsOrder": "sequence",
+      "dependsOn": [
+        "compile current file",
+        "link all"
+      ],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    }
+  ]
+}

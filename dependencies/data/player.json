@@ -1,0 +1,13 @@
+{
+    "WALK_ACCEL": 60.0,
+    "AIR_ACCEL": 20.0,
+    "FRICTION_GROUND": 8.0,
+    "FRICTION_AIR": 2.0,
+    "SNEAK_SPEED_FACTOR": 0.3,
+    "BOB_FREQUENCY": 1.8,
+    "BOB_AMPLITUDE": 0.05,
+    "TICK_SPEED": 20,
+    "POSITION": [0, 260, 0],
+    "GRAVITY": 32.0,
+    "jumpStrength": 1.25
+}

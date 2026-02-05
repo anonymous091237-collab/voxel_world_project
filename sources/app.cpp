@@ -1,0 +1,243 @@
+#include <GL/glew.h>
+
+#include <glm/glm.hpp>
+#include <glm/gtc/matrix_transform.hpp>
+#include <glm/gtc/type_ptr.hpp>
+#include <iostream>
+
+#include "app.h"
+#include "texture_loader.h"
+
+bool App::gameInit()
+{
+    std::cout << "Initializing Game" << std::endl;
+    // SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 1);
+    if (!LoadStruct("dependencies/data/tree.bin", &oakTree[0][0][0], 5, 7, 5))
+    {
+        std::cerr << "Failed to load tree!\n";
+    }
+
+    if (SDL_Init(SDL_INIT_VIDEO) < 0)
+    {
+        std::cerr << "SDL could not initialize! SDL_Error: " << SDL_GetError() << std::endl;
+        return false;
+    }
+
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MAJOR_VERSION, 4);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
+    SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
+
+    window = SDL_CreateWindow("Dirt Cube SDL2 OpenGL", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCR_WIDTH,
+                              SCR_HEIGHT, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+
+    if (!window)
+    {
+        std::cerr << "Failed to create window " << SDL_GetError() << std::endl;
+        return false;
+    }
+
+    context = SDL_GL_CreateContext(window);
+    glewExperimental = GL_TRUE;
+
+    if (glewInit() != GLEW_OK)
+    {
+        std::cerr << "Failed to initialize GLEW" << std::endl;
+        return false;
+    }
+    const GLubyte *version = glGetString(GL_VERSION);
+    std::cout << "OpenGL version: " << version << std::endl;
+
+    std::cout << "SDL initialize\nOpenGl Initialized" << std::endl;
+
+    if (SDL_GL_SetSwapInterval(0) != 0)
+    {
+        std::cerr << "Failed to disable VSync: " << SDL_GetError() << std::endl;
+    }
+
+    // Configure Global OpenGL State
+
+    glEnable(GL_CULL_FACE);
+    glEnable(GL_DEPTH_TEST);
+
+    glDepthFunc(GL_LEQUAL); // Try LEQUAL instead of LESS
+    glDepthMask(GL_TRUE);
+
+    glCullFace(GL_BACK);
+    glFrontFace(GL_CCW);
+
+    glEnable(GL_BLEND);
+
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
+
+    if (!CreateShaders())
+    {
+        return false;
+    }
+    std::cout << "Shaders created\n";
+
+    // construct objects
+
+    player = std::make_unique<Player>();
+    pos = &player->eyes.Position;
+    TICK = player->TICK;
+
+    int rd;
+    std::cout << "Please enter your render distance: \n";
+    std::cin >> rd;
+
+    myWorld = std::make_unique<World>(rd, "dependencies/saves/myworld");
+    player->world_ptr = myWorld.get();
+    crosshair = std::make_unique<Crosshair>();
+    outline = std::make_unique<BlockOutline>();
+
+    std::cout << "All objects constructed\n";
+
+    glUniform3f(glGetUniformLocation(outlineShader, "outlineColor"), 0.0f, 0.0f, 0.0f);
+
+    atlasTex = LoadTexture("dependencies/assets/text_atlas.png");
+
+    skyColor = glm::vec3(0.5f, 0.7f, 0.9f);
+    glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
+    glUseProgram(shaderProgram);
+
+    // Fog uniforms
+    glUniform3f(glGetUniformLocation(shaderProgram, "fogColor"), skyColor.r, skyColor.g, skyColor.b);
+    glUniform1f(glGetUniformLocation(shaderProgram, "fogNear"), myWorld->RENDER_DIST * 16 - 40);
+    glUniform1f(glGetUniformLocation(shaderProgram, "fogFar"), myWorld->RENDER_DIST * 16 - 8);
+
+    glm::mat4 model = glm::mat4(1.0f);
+
+    glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"), 1, GL_FALSE, glm::value_ptr(model));
+
+    GenTexArrays(TextureArray);
+    TextureArrayLocation = glGetUniformLocation(shaderProgram, "u_textureArray");
+
+
+    // Bind the block texture array
+    glActiveTexture(GL_TEXTURE0);
+    glBindTexture(GL_TEXTURE_2D_ARRAY, TextureArray);
+    glUniform1i(TextureArrayLocation, 0);
+
+    SDL_SetRelativeMouseMode(SDL_TRUE);
+    lastFrame = SDL_GetTicks() * 0.001f;
+
+    return true;
+}
+
+bool App::runGame()
+{
+    std::cout << "Entering game loop" << std::endl;
+    while (!quit)
+    {
+        float currentFrame = SDL_GetTicks() * 0.001f;
+        deltaTime = currentFrame - lastFrame;
+
+        lastFrame = currentFrame;
+
+        if (deltaTime < 0.0f)
+            deltaTime = 0.0f;
+
+        // float fps = (deltaTime > 0.0f) ? (1.0f / deltaTime) : 0.0f;
+
+        //----------
+        // EVENTS
+        //----------
+        handleEvent();
+
+        if (paused)
+        {
+            SDL_SetRelativeMouseMode(SDL_FALSE);
+            SDL_GetWindowSize(window, &SCR_WIDTH, &SCR_HEIGHT);
+            glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
+            continue;
+        }
+
+        accumulatedTime += deltaTime;
+        // Apply physics each tick
+        while (accumulatedTime >= TICK)
+        {
+            const Uint8 *currentKeyStates = SDL_GetKeyboardState(NULL);
+
+            // Update player position based on input
+            player->SetPosition(currentKeyStates);
+            myWorld->CheckCurrentChunk(pos->x, pos->z);
+            accumulatedTime -= TICK;
+        }
+
+        // Smoothout the movement to match the individuals framerates
+        float alpha = glm::clamp(accumulatedTime / TICK, 0.0f, 1.0f);
+        *pos = glm::mix(player->PreviousTickPosition, player->CurrentTickPosition, alpha);
+        //Clear the screen
+        glClearColor(0.5f, 0.7f, 0.9f, 1.0f); // sky color
+        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        glUseProgram(shaderProgram);
+
+        // Matrices
+        glm::mat4 projection = glm::perspective(glm::radians(player->eyes.FOV), (float)SCR_WIDTH / (float)SCR_HEIGHT,
+                                                0.2f, (float)myWorld->RENDER_DIST * 16);
+
+
+        glUniform3fv(glGetUniformLocation(shaderProgram, "uCameraPos"), 1, glm::value_ptr(*pos));
+
+        glm::mat4 view = glm::lookAt(*pos, *pos + player->eyes.Front, player->eyes.Up);
+
+        // Update Frustum with the *Physical* position (optional, but cleaner for culling)
+        player->eyes.UpdateFrustum(projection);
+
+        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
+        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
+
+
+
+        // Render the world
+        DrawBlocks();
+
+        player->eyes.BlockFacing(*myWorld);
+
+        if (player->eyes.isFacingBlock) {
+            outline->Draw(outlineShader, player->eyes.facingBlockPos, view, projection);
+        }
+        crosshair->Draw(crosshairShader, SCR_WIDTH, SCR_HEIGHT);
+
+        // Draw debug UI
+        DrawText("X :" + std::to_string((int)floor(pos->x)) + "\nY :" + std::to_string((int)floor(pos->y)) +
+                     "\nZ :" + std::to_string((int)floor(pos->z)),
+                 {20, 20}, "#000000");
+
+        SDL_GL_SwapWindow(window);
+    }
+    return true;
+}
+
+
+
+
+bool App::CreateShaders()
+{
+    shaderProgram = loadShaderProgram("dependencies/shaders/mainVertex.glsl", "dependencies/shaders/mainFragment.glsl");
+    if (!shaderProgram)
+        return false;
+
+    outlineShader = loadShaderProgram("dependencies/shaders/outlineVert.glsl", "dependencies/shaders/outlineFrag.glsl");
+    if (!outlineShader)
+        return false;
+
+    textShader = loadShaderProgram("dependencies/shaders/TextVS.glsl", "dependencies/shaders/TextFS.glsl");
+    if (!textShader)
+        return false;
+
+    crosshairShader =
+        loadShaderProgram("dependencies/shaders/crosshairvs.glsl", "dependencies/shaders/crosshairfs.glsl");
+    if (!crosshairShader)
+        return false;
+
+    return true;
+}
+
+void App::exitGame()
+{
+    pos = nullptr;
+    SDL_Quit();
+}

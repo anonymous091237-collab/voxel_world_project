@@ -1,0 +1,322 @@
+#include "physics.h"
+#include "world_gen.h"
+#include <cmath>
+#include <algorithm>
+#include "json.hpp"
+
+
+using json = nlohmann::json;
+
+// External helper declarations
+void ChunkPos(float srcX, float srcZ, int& cx, int& cz);
+void LocalPos(float x, float z, int& lx, int& lz);
+uint64_t ChunkKey(int cx, int cz);
+
+// Gives the type of block at specific position
+uint8_t GetBlock(World& world, glm::vec3 blockPos) {
+
+    int y = floor(blockPos.y);
+    if (y < 0 || y >= 256) return AIR;
+
+    int cx, cz;
+    ChunkPos(blockPos.x, blockPos.z, cx, cz);
+    uint64_t key = ChunkKey(cx, cz);
+
+    if (world.Chunks.find(key) == world.Chunks.end()) return AIR;
+    
+    int lx, lz;
+    LocalPos(blockPos.x, blockPos.z, lx, lz);
+    return world.Chunks[key].blocks[lx][y][lz];
+}
+
+
+// Initialise player
+Player::Player() : velocity(0.0f), onGround(false) {
+
+
+    std::ifstream f("dependencies/data/player.json");
+    json data = json::parse(f);
+    if (!f.is_open()) 
+    std::runtime_error("Could not open the file!");
+    
+
+    WALK_ACCEL= data["WALK_ACCEL"];
+    AIR_ACCEL= data["AIR_ACCEL"]; 
+    FRICTION_GROUND = data["FRICTION_GROUND"];
+    FRICTION_AIR = data["FRICTION_AIR"];
+    SNEAK_SPEED_FACTOR = data["SNEAK_SPEED_FACTOR"]; 
+    BOB_FREQUENCY = data["BOB_FREQUENCY"]; 
+    BOB_AMPLITUDE  = data["BOB_AMPLITUDE"];
+    TICK_SPEED = data["TICK_SPEED"];
+    TICK = 1.0f / TICK_SPEED;
+    GRAVITY = data["GRAVITY"];
+
+    //calculates velocity for the amount of blocks able to jump
+    jumpStrength = sqrt(2 * GRAVITY * data["jumpStrength"].get<float>());
+
+    glm::vec3 pos(
+        data["POSITION"][0],
+        data["POSITION"][1],
+        data["POSITION"][2]
+    );
+
+    eyes = Camera(pos);
+    PreviousTickPosition = CurrentTickPosition = pos;
+
+
+}
+
+
+
+
+
+void Player::applyGravityFriction() {
+
+    // Apply Gravity
+    velocity.y -= GRAVITY * TICK;
+    if (velocity.y < -78.4f) velocity.y = -78.4f; // Max falling speed
+
+    // Apply Friction (physics class turned out to be useful)
+    float friction = onGround ? FRICTION_GROUND : FRICTION_AIR;
+
+    velocity.x = velocity.x * (1.0f / (1.0f + (friction * TICK)));
+    velocity.z = velocity.z * (1.0f / (1.0f + (friction * TICK)));
+}
+
+
+
+
+void Player::updateCollisionPoints() {
+
+    
+
+    StartX = floor(CurrentTickPosition.x - WIDTH*0.5);
+    StartZ = floor(CurrentTickPosition.z - WIDTH*0.5);
+    StartY = floor(CurrentTickPosition.y - eyesHeight);
+
+    EndX = ceil(CurrentTickPosition.x + WIDTH*0.5);
+    EndZ = ceil(CurrentTickPosition.z + WIDTH*0.5);
+    EndY = floor(CurrentTickPosition.y + HEIGHT - eyesHeight); 
+
+    
+}
+
+
+
+
+bool Player::isInWater() {
+
+    uint8_t Block;
+
+    for (int x = StartX; x < EndX; x++)
+    for (int y = StartY; y < EndY; y++)
+    for (int z = StartZ; z < EndZ; z++) {
+        Block = GetBlock(*world_ptr, {x, y, z});
+        if (Block == WATER) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
+
+
+
+bool Player::checkFeetCollision() {
+
+    uint8_t Block;
+
+    for (int x = StartX; x < EndX; x++)
+    for (int z = StartZ; z < EndZ; z++) {
+
+        Block = GetBlock(*world_ptr, {x, StartY, z});
+        if (Block != AIR && Block != WATER) {
+            return true;   
+        }
+    }
+    return false;
+}
+
+
+bool Player::checkHeadCollision() {
+
+    uint8_t Block;
+
+    for (int x = StartX; x < EndX; x++)
+    for (int z = StartZ; z < EndZ; z++) {
+
+
+        Block = GetBlock(*world_ptr, {x, EndY, z});
+        if (Block != AIR && Block != WATER) {
+            return true;
+        }
+    }
+    return false;
+}
+
+
+
+
+bool Player::checkHorizontalCollision() {
+
+    uint8_t Block;
+
+    for (int x = StartX; x < EndX; x++)
+    for (int y = StartY; y < EndY; y++)
+    for (int z = StartZ; z < EndZ; z++) {
+        Block = GetBlock(*world_ptr, {x, y, z});
+        if (Block != AIR && Block != WATER) {
+            return true;
+        }
+    }
+
+    return false;
+
+}
+
+
+
+
+
+
+
+
+
+
+void Player::SetPosition(const uint8_t* currentKeyStates) {
+
+    glm::vec3 moveDir(0.0f);
+    glm::vec3 forward = glm::normalize(glm::vec3(eyes.Front.x, 0.0f, eyes.Front.z));
+    glm::vec3 right = glm::normalize(glm::vec3(eyes.Right.x, 0.0f, eyes.Right.z));
+
+    if (currentKeyStates[W_key]) moveDir += forward;
+    if (currentKeyStates[S_key]) moveDir -= forward;
+    if (currentKeyStates[A_key]) moveDir -= right;
+    if (currentKeyStates[D_key]) moveDir += right;
+
+
+    if (glm::length(moveDir) > 0) moveDir = glm::normalize(moveDir);
+
+
+
+    
+
+    updateCollisionPoints();
+    // ---- Constants ----
+    const float speed    = 6.0f;
+    const float accel    = onGround ? WALK_ACCEL : AIR_ACCEL;
+    const float friction = onGround ? FRICTION_GROUND : FRICTION_AIR;
+
+    // ---- Horizontal Movement ----
+    velocity.x += moveDir.x * accel * TICK;
+    velocity.z += moveDir.z * accel * TICK;
+
+    // Friction (damping)
+    velocity.x *= 1.0f / (1.0f + friction * TICK);
+    velocity.z *= 1.0f / (1.0f + friction * TICK);
+
+
+
+    // ---- Vertical Movement ----
+    if (!onGround)
+        velocity.y -= GRAVITY * TICK;
+
+    // Jump (edge-triggered recommended)
+    if (onGround && currentKeyStates[SPACE_key] && !checkHeadCollision())
+        velocity.y = jumpStrength;
+
+    // Terminal velocity clamp
+    velocity.y = glm::max(velocity.y, -78.4f);
+
+    // ---- Integrate Movement ----
+    PreviousTickPosition = CurrentTickPosition;
+    glm::vec3 moveAmount = velocity * TICK;
+
+    // ---- X Axis ----
+    CurrentTickPosition.x += moveAmount.x;
+    updateCollisionPoints();
+    if (checkHorizontalCollision()) {
+        CurrentTickPosition.x = PreviousTickPosition.x;
+        velocity.x = 0;
+    }
+
+    // ---- Z Axis ----
+    CurrentTickPosition.z += moveAmount.z;
+    updateCollisionPoints();
+    if (checkHorizontalCollision()) {
+        CurrentTickPosition.z = PreviousTickPosition.z;
+        velocity.z = 0;
+    }
+
+    // ---- Y Axis ----
+    onGround = false;
+    for (size_t i = 0; i < 10; i++)
+    {
+        CurrentTickPosition.y += moveAmount.y*0.1;
+        updateCollisionPoints();
+
+        // Ground collision
+        
+        if (velocity.y < 0 && checkFeetCollision()) {
+            CurrentTickPosition.y = floor(CurrentTickPosition.y - eyesHeight) + eyesHeight+1.001;
+            velocity.y = 0;
+            onGround = true;
+            break;
+        }
+
+        // Ceiling collision
+        if (velocity.y > 0 && checkHeadCollision()) {
+            CurrentTickPosition.y = PreviousTickPosition.y;
+            velocity.y = 0;
+            break;
+        }
+    }
+    
+
+/*
+    float originalX = CurrentTickPosition.x;
+    CurrentTickPosition.x += velocity.x * TICK;
+    updateCollisionPoints();
+
+    if (checkHorizontalCollision()) {
+        CurrentTickPosition.x = originalX;
+        velocity.x = 0;
+        updateCollisionPoints();
+    }
+
+
+    float originalZ = CurrentTickPosition.z;
+    CurrentTickPosition.z += velocity.z * TICK;
+    updateCollisionPoints();
+
+    if (checkHorizontalCollision()) {
+        CurrentTickPosition.z = originalZ;
+        velocity.z = 0;
+        updateCollisionPoints();
+    }
+
+
+
+
+    float originalY = CurrentTickPosition.y;
+    CurrentTickPosition.y += velocity.y * TICK;
+    updateCollisionPoints();
+
+    // Check specific Y collisions
+    if (velocity.y > 0) { // Moving Up
+        if (checkHeadCollision()) {
+            CurrentTickPosition.y = originalY;
+            velocity.y = 0;
+        }
+    } else if (velocity.y < 0) { // Moving Down
+        if (checkFeetCollision()) {
+
+            CurrentTickPosition.y = originalY; 
+            velocity.y = 0;
+            
+        }
+    }
+*/
+
+}

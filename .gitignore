@@ -1,0 +1,23 @@
+# Ignore build artifacts
+/build/
+/bin/
+/out/
+
+# Ignore SDL, OpenGL, GLEW, GLM libraries
+dependencies/lib/
+dependencies/include/
+
+# Ignore saved worlds
+dependencies/saves/myworld/
+
+# Ignore executables and installers
+*.exe
+*.dll
+*.lib
+*.a
+
+# Ignore temporary files
+*.obj
+*.o
+*.pdb
+*.log
