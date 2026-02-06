@@ -167,8 +167,7 @@ void PlaceTreeC(std::unordered_map<uint64_t, Chunk>& Chunks,
 
 
 
-void Chunk::GenerateChunkData(std::unordered_map<uint64_t, Chunk>& Chunks,
-const uint8_t Tree[5][7][5]) {
+void Chunk::GenerateChunkData(std::unordered_map<uint64_t, Chunk>& Chunks,const uint8_t Tree[5][7][5]) {
 
     PerlinNoise perlin(4455616236);
 

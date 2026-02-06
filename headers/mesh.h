@@ -1,5 +1,9 @@
 #pragma once
 #include <glm/glm.hpp>
+const int CHUNK_WIDTH = 16;
+const int CHUNK_DEPTH = 16;
+const int CHUNK_HEIGHT = 256;
+
 
 typedef unsigned int GLuint;
 
@@ -92,25 +96,33 @@ struct FullBlock {
     };
 };
 
+void UploadMeshToGPU(GLuint& VAO, GLuint& VBO, const std::vector<Vertex>& vertices);
+
 
 struct NeighborGrid {
-    const Chunk* grid[3][3]; // 3x3 grid of chunks (Center is 1,1)
+    static constexpr int PAD = 1;
+    static constexpr int W = CHUNK_WIDTH  + PAD * 2;
+    static constexpr int D = CHUNK_DEPTH + PAD * 2;
 
-    
-    uint8_t getBlock(int x, int y, int z) const;
-    uint8_t getBlock(glm::vec3 position) const {
-        return getBlock(
-            static_cast<int>(position.x),
-            static_cast<int>(position.y),
-            static_cast<int>(position.z)
-        );
+    uint8_t ChunkGrid[W][CHUNK_HEIGHT][D];
+    NeighborGrid(const std::unordered_map<uint64_t, Chunk>& Chunks, int cx, int cz);
+
+    inline uint8_t getBlock(int x, int y, int z) const {
+        return ChunkGrid[x + 1][y][z + 1];
     }
-
-    bool isOpaque(glm::vec3 position) const;
-
+    inline uint8_t getBlock(glm::vec3 pos) const {
+        return getBlock(pos.x,pos.y,pos.z);
+    }
+    /*inline bool isOpaque(glm::vec3 pos) const {
+        return getBlock(pos) != AIR || getBlock(pos) != WATER ;
+    }
+    inline bool isOpaque(int x, int y, int z) const {
+        return getBlock(x,y,z) != AIR || getBlock(x,y,z) != WATER ;
+    }*/
 };
 
-void UploadMeshToGPU(GLuint& VAO, GLuint& VBO, const std::vector<Vertex>& vertices);
+
+
 
 
 

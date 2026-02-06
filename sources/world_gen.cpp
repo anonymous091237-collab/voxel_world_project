@@ -317,7 +317,6 @@ void World::LoadChunk(int cx, int cz) {
 
     // Create temporary chunk obj
     Chunk temp(cx, cz);
-    
 
     // Look for chunk Adress
     auto indexIt = ChunksIndex.find(key);
@@ -329,20 +328,12 @@ void World::LoadChunk(int cx, int cz) {
         //Point towards chunk data
         file.seekg(indexIt->second);
         if (file.good()) {
-            // Chunk data found! so we extract it
-            // and store it into the temporary chunk
+            //found chunk data
             file.read(reinterpret_cast<char*>(temp.blocks), sizeof(temp.blocks));
-        } else {
-            std::cerr << "Failed to seek chunk data" << std::endl;
-            // Create new chunk
-            temp.data = false;
-        }
-    } else {
-        // We have a brand new chunk
-        temp.data = false;
+            temp.data = true;
+        } else std::cerr << "Failed to seek chunk data" << std::endl;
 
     }
-
     // Set it to dirty to build it's mesh in game loop
     temp.dirty = true;
     // Finally adding the temporary chunks to the map

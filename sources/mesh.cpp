@@ -62,71 +62,87 @@ struct meshGenContext {
 };
 
 
-
-void AOMeshing(int startY, int endY, std::vector<Vertex>& waterMesh, std::vector<Vertex>& solidMesh,meshGenContext &mg) {
-
-    const glm::vec3 ChunkPosition = {mg.chunk->cx*16,0,mg.chunk->cz*16};
-    const glm::vec2 QUAD_UVS[4] = {
-        {0.0f, 0.0f}, // Bottom-Left
-        {1.0f, 0.0f}, // Bottom-Right
-        {1.0f, 1.0f}, // Top-Right
-        {0.0f, 1.0f}  // Top-Left
+void AOMeshing(int startY, int endY,
+               std::vector<Vertex>& waterMesh,
+               std::vector<Vertex>& solidMesh,
+               meshGenContext &mg)
+{
+    const glm::vec3 ChunkPosition = {
+        mg.chunk->cx * CHUNK_WIDTH,
+        0,
+        mg.chunk->cz * CHUNK_DEPTH
     };
 
-    for (int y = startY; y < endY; y++) {
-        for (int z = 0; z < CHUNK_DEPTH; z++) {
-            for (int x = 0; x < CHUNK_WIDTH; x++) {
+    const glm::vec2 QUAD_UVS[4] = {
+        {0.0f, 0.0f},
+        {1.0f, 0.0f},
+        {1.0f, 1.0f},
+        {0.0f, 1.0f}
+    };
 
-                uint8_t currentBlock = mg.chunk->blocks[x][y][z];
+    auto& G = mg.neighbors->ChunkGrid;
+
+    for (int y = startY; y < endY; y++) {
+        for (int z = 1; z <= CHUNK_DEPTH; z++) {
+            for (int x = 1; x <= CHUNK_WIDTH; x++) {
+
+                uint8_t currentBlock = G[x][y][z];
                 if (currentBlock == AIR) continue;
 
-                glm::vec3 basePos(x, y, z);
-
                 for (int face = 0; face < 6; ++face) {
-                    glm::vec3 neighborPos = basePos + mg.fb->FaceNormals[face];
-                    uint8_t neighborBlock = mg.neighbors->getBlock(neighborPos);
 
+                    const glm::ivec3 n = mg.fb->FaceNormals[face];
+                    uint8_t neighborBlock = G[x + n.x][y + n.y][z + n.z];
 
-                    bool isExposed;
-                    if (currentBlock == WATER)
-                        isExposed = neighborBlock == AIR;
-                    else 
-                        isExposed = neighborBlock == AIR || neighborBlock == WATER || neighborBlock == LEAVES ;
-                    
+                    bool isExposed =
+                        (currentBlock == WATER)
+                        ? (neighborBlock == AIR)
+                        : (neighborBlock == AIR ||
+                           neighborBlock == WATER ||
+                           neighborBlock == LEAVES);
+
                     if (!isExposed) continue;
 
-
-
-                    // --- Compute AO for 4 vertices ---
                     float vAO[4];
-                    for (int v = 0; v < 4; v++) {
-                        bool s1 = mg.neighbors->isOpaque(basePos + mg.fb->AO_NEIGHBORS[face][v][0]);
-                        bool s2 = mg.neighbors->isOpaque(basePos + mg.fb->AO_NEIGHBORS[face][v][1]);
-                        bool c  = mg.neighbors->isOpaque(basePos + mg.fb->AO_NEIGHBORS[face][v][2]);
 
-                        vAO[v] = computeVertexAO(s1,s2,c);
+                    for (int v = 0; v < 4; v++) {
+
+                        const glm::ivec3& o1 = mg.fb->AO_NEIGHBORS[face][v][0];
+                        const glm::ivec3& o2 = mg.fb->AO_NEIGHBORS[face][v][1];
+                        const glm::ivec3& oc = mg.fb->AO_NEIGHBORS[face][v][2];
+
+                        bool s1 = G[x + o1.x][y + o1.y][z + o1.z] != AIR;
+                        bool s2 = G[x + o2.x][y + o2.y][z + o2.z] != AIR;
+                        bool c  = G[x + oc.x][y + oc.y][z + oc.z] != AIR;
+
+                        vAO[v] = computeVertexAO(s1, s2, c);
                     }
 
-
                     Vertex quad[4];
-                    
+
                     for (int v = 0; v < 4; v++) {
 
-                        glm::vec3 p = ChunkPosition+basePos +  mg.fb->FACE_VERTICES[face][v];
-                        quad[v].position = glm::vec4(p, 1.0f);
+                        const glm::vec3& off = mg.fb->FACE_VERTICES[face][v];
 
+                        glm::vec3 p(
+                            ChunkPosition.x + (x - 1) + off.x,
+                            y + off.y,
+                            ChunkPosition.z + (z - 1) + off.z
+                        );
+
+                        quad[v].position = glm::vec4(p, 1.0f);
                         quad[v].blockType = BLOCK_TYPES[currentBlock][face];
                         quad[v].light = mg.fb->DirectionalLight[face] * vAO[v];
                         quad[v].uv = QUAD_UVS[v];
                     }
 
-                    auto& targetMesh = (currentBlock == WATER) ? waterMesh : solidMesh;
+                    auto& targetMesh =
+                        (currentBlock == WATER) ? waterMesh : solidMesh;
 
-                    // Add two triangles (6 vertices)
-                    int indices[6] = {0, 1, 2, 2, 3, 0};
-                    for (int i = 0; i < 6; i++) {
+                    constexpr int indices[6] = {0,1,2, 2,3,0};
+
+                    for (int i = 0; i < 6; i++)
                         targetMesh.push_back(quad[indices[i]]);
-                    }
                 }
             }
         }
@@ -136,21 +152,12 @@ void AOMeshing(int startY, int endY, std::vector<Vertex>& waterMesh, std::vector
 
 
 
-
 void Chunk::UpdateMeshWithAO(const std::unordered_map<uint64_t, Chunk>& worldChunks, const glm::vec3& renderPos, int numThreads) {
 
 
     FullBlock fb;
     TriangleCount = 0;
-    NeighborGrid neighbors;
-
-    // --- Populate neighbor chunks for AO and face exposure ---
-    for (int dx = -1; dx <= 1; ++dx) {
-        for (int dz = -1; dz <= 1; ++dz) {
-            auto it = worldChunks.find(ChunkKey(cx + dx, cz + dz));
-           neighbors.grid[dx + 1][dz + 1] = (it != worldChunks.end()) ? &it->second : nullptr;
-        }
-    }
+    NeighborGrid neighbors(worldChunks,cx,cz);
 
 
     std::vector<std::vector<Vertex>> solidThreadBuffers(numThreads);
@@ -219,31 +226,47 @@ inline void CheckFaceExposed(int face, int& x, int& y, int& z) {
         case 5: y--; break; // Bottom
     }
 }
+NeighborGrid::NeighborGrid(const std::unordered_map<uint64_t, Chunk>& Chunks, int cx, int cz) {
+    const Chunk* Chunkptrs[3][3] = {};
 
+    // Fetch 3x3 chunk pointer grid
+    for (int dx = -1; dx <= 1; dx++) {
+        for (int dz = -1; dz <= 1; dz++) {
+            auto it = Chunks.find(ChunkKey(cx + dx, cz + dz));
+            Chunkptrs[dx + 1][dz + 1] = (it != Chunks.end()) ? &it->second : nullptr;
+        }
+    }
 
+    // Safe accessor: returns AIR when chunk missing
+    auto get = [&](int gx, int y, int gz) -> uint8_t {
+        int cxOff = (gx < 0) ? -1 : (gx >= CHUNK_WIDTH  ? 1 : 0);
+        int czOff = (gz < 0) ? -1 : (gz >= CHUNK_DEPTH ? 1 : 0);
 
+        const Chunk* c = Chunkptrs[cxOff + 1][czOff + 1];
+        if (!c) return AIR;
+
+        int lx = (gx + CHUNK_WIDTH)  % CHUNK_WIDTH;
+        int lz = (gz + CHUNK_DEPTH) % CHUNK_DEPTH;
+
+        return c->blocks[lx][y][lz];
+    };
+
+    // Fill padded meshing volume
+    for (int y = 0; y < CHUNK_HEIGHT; y++) {
+        for (int z = -1; z <= CHUNK_DEPTH; z++) {
+            for (int x = -1; x <= CHUNK_WIDTH; x++) {
+                ChunkGrid[x + 1][y][z + 1] = get(x, y, z);
+            }
+        }
+    }
+}
+
+/*
 uint8_t NeighborGrid::getBlock(int x, int y, int z) const {
     // vertical bounds
     if (y < 0 || y >= CHUNK_HEIGHT)
         return AIR;
-
-    // figure out which chunk (dx, dz)
-    int cx = 1;
-    int cz = 1;
-
-    int lx = x;
-    int lz = z;
-
-    if (x < 0)          { cx = 0; lx += CHUNK_WIDTH;  }
-    else if (x >= CHUNK_WIDTH) { cx = 2; lx -= CHUNK_WIDTH; }
-
-    if (z < 0)          { cz = 0; lz += CHUNK_DEPTH; }
-    else if (z >= CHUNK_DEPTH) { cz = 2; lz -= CHUNK_DEPTH; }
-
-    const Chunk* chunk = grid[cx][cz];
-    if (!chunk) return AIR;
-
-    return chunk->blocks[lx][y][lz];
+    return ChunkGrid[x][y][z];
 }
 
 
@@ -251,3 +274,4 @@ bool NeighborGrid::isOpaque(glm::vec3 position) const {
     uint8_t b = getBlock(position);
     return (b != AIR && b != WATER);
 }
+*/

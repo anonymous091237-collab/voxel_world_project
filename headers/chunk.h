@@ -10,10 +10,6 @@
 #include <sstream>
 #include <mesh.h>
 #include <texture_loader.h>
-const int CHUNK_WIDTH = 16;
-const int CHUNK_DEPTH = 16;
-const int CHUNK_HEIGHT = 256;
-
 
 
 
@@ -48,7 +44,7 @@ public:
 
     bool active = false;
     bool dirty = false; 
-    bool data = true;
+    bool data = false;
 
 
     glm::vec3 chunkOffset;
