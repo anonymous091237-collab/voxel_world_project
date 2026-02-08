@@ -97,6 +97,7 @@ void AOMeshing(int startY, int endY,
                     bool isExposed =
                         (currentBlock == WATER)
                         ? (neighborBlock == AIR)
+                        
                         : (neighborBlock == AIR ||
                            neighborBlock == WATER ||
                            neighborBlock == LEAVES);
@@ -226,6 +227,26 @@ inline void CheckFaceExposed(int face, int& x, int& y, int& z) {
         case 5: y--; break; // Bottom
     }
 }
+
+uint8_t fillgrid(int gx, int y, int gz,const Chunk* Chunkptrs[3][3]) {
+
+    int cxOff = 0;
+    if (gx < 0) cxOff = -1;
+    else if (gx >= CHUNK_WIDTH) cxOff = 1;
+
+    int czOff = 0;
+    if (gz < 0) czOff = -1;
+    else if (gz >= CHUNK_DEPTH) czOff = 1;
+
+    const Chunk* c = Chunkptrs[cxOff + 1][czOff + 1];
+    if (!c) return AIR;
+
+    int lx = (gx + CHUNK_WIDTH)  % CHUNK_WIDTH;
+    int lz = (gz + CHUNK_DEPTH) % CHUNK_DEPTH;
+
+    return c->blocks[lx][y][lz];
+};
+
 NeighborGrid::NeighborGrid(const std::unordered_map<uint64_t, Chunk>& Chunks, int cx, int cz) {
     const Chunk* Chunkptrs[3][3] = {};
 
@@ -237,41 +258,16 @@ NeighborGrid::NeighborGrid(const std::unordered_map<uint64_t, Chunk>& Chunks, in
         }
     }
 
-    // Safe accessor: returns AIR when chunk missing
-    auto get = [&](int gx, int y, int gz) -> uint8_t {
-        int cxOff = (gx < 0) ? -1 : (gx >= CHUNK_WIDTH  ? 1 : 0);
-        int czOff = (gz < 0) ? -1 : (gz >= CHUNK_DEPTH ? 1 : 0);
 
-        const Chunk* c = Chunkptrs[cxOff + 1][czOff + 1];
-        if (!c) return AIR;
-
-        int lx = (gx + CHUNK_WIDTH)  % CHUNK_WIDTH;
-        int lz = (gz + CHUNK_DEPTH) % CHUNK_DEPTH;
-
-        return c->blocks[lx][y][lz];
-    };
 
     // Fill padded meshing volume
     for (int y = 0; y < CHUNK_HEIGHT; y++) {
         for (int z = -1; z <= CHUNK_DEPTH; z++) {
             for (int x = -1; x <= CHUNK_WIDTH; x++) {
-                ChunkGrid[x + 1][y][z + 1] = get(x, y, z);
+                ChunkGrid[x + 1][y][z + 1] = fillgrid(x, y, z,Chunkptrs);
             }
         }
     }
 }
 
-/*
-uint8_t NeighborGrid::getBlock(int x, int y, int z) const {
-    // vertical bounds
-    if (y < 0 || y >= CHUNK_HEIGHT)
-        return AIR;
-    return ChunkGrid[x][y][z];
-}
 
-
-bool NeighborGrid::isOpaque(glm::vec3 position) const {
-    uint8_t b = getBlock(position);
-    return (b != AIR && b != WATER);
-}
-*/

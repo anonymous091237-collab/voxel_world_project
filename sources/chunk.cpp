@@ -58,6 +58,8 @@ constexpr  float specialFunc[1000] ={
 #include "mesh.h"
 #include "texture_loader.h"
 
+#include <world_gen.h>
+
 
 class PerlinNoise;
 
@@ -114,7 +116,7 @@ bool  LoadStruct(const std::string& path, uint8_t* blocks, int WIDTH, int HEIGHT
 
 
 
-void PlaceTreeC(std::unordered_map<uint64_t, Chunk>& Chunks,
+void PlaceTreeC(World &w,
                 const uint8_t tree[5][7][5],
                 int worldX, int worldY, int worldZ
 ) {
@@ -138,12 +140,9 @@ void PlaceTreeC(std::unordered_map<uint64_t, Chunk>& Chunks,
                 ChunkPos(wx, wz, cx, cz);
                 uint64_t key = ChunkKey(cx, cz);
                 Chunk *chunk;
-                auto it = Chunks.find(key);
-                if (it == Chunks.end()) {
-                    Chunk c(cx,cz);
-                    Chunks[key] = c;  
-                    chunk = &Chunks[key];
-                    chunk->data = false;
+                auto it = w.Chunks.find(key);
+                if (it == w.Chunks.end()) {
+                    w.CreateChunk(cx,cz);
                 } else {
                 chunk = &it->second;
                 }
@@ -167,7 +166,7 @@ void PlaceTreeC(std::unordered_map<uint64_t, Chunk>& Chunks,
 
 
 
-void Chunk::GenerateChunkData(std::unordered_map<uint64_t, Chunk>& Chunks,const uint8_t Tree[5][7][5]) {
+void Chunk::GenerateChunkData(World& w,const uint8_t Tree[5][7][5]) {
 
     PerlinNoise perlin(4455616236);
 
@@ -179,13 +178,13 @@ void Chunk::GenerateChunkData(std::unordered_map<uint64_t, Chunk>& Chunks,const 
 
             //float continent = perlin.GenNoise({(float)wx, (float)wz},512,2);
             float continent = perlin.FBM({(float)wx, (float)wz},4,2.5,0.4,512);
-            float hills = perlin.GenNoise({(float)wx, (float)wz},50,3);
+            float hills = perlin.GenNoise({(float)wx, (float)wz},256,3);
             float forest = perlin.GenNoise({(float)wx, (float)wz},128,2);
             int treex = round(4*(perlin.GenNoise({(float)wx, (float)wz},16,2)) -2);
             int treez =round( 4*(perlin.GenNoise({(float)wx, (float)wz},20,2))-2);
             bool tree = (wz-treez)%4==0 && (wx-treez)%4==0 && forest>0.8;
-            hills = hills*hills;
-            float vhills = 0.4*hills+ 0.6*specialFunc[std::min(1000,(int)(hills*1000))];
+
+            float vhills = specialFunc[std::min(1000,(int)(hills*1000))];
 
 
             float vcontinent = 0.5*continent +0.4*specialFunc[std::min(1000,(int)(continent*1000))];
@@ -211,7 +210,7 @@ void Chunk::GenerateChunkData(std::unordered_map<uint64_t, Chunk>& Chunks,const 
                 for (int y = height+3; y >= height; y--) 
                 blocks[x][y][z] = DIRT;
                 blocks[x][height+4][z] = GRASS;
-                if(tree) PlaceTreeC(Chunks,Tree,wx, height+5, wz);
+                if(tree) PlaceTreeC(w,Tree,wx, height+5, wz);
             }else {
 
                 for (int y = height+4; y >= height; y--) 

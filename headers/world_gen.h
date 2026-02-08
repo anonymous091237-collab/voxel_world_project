@@ -28,50 +28,38 @@ void NotChunkKey(uint64_t key, int32_t& x, int32_t& z);
 
 
 class World {
-   public:
-    int RENDER_DIST;
-    int CurrentChunkX = 0;
-    int CurrentChunkZ = 0;
+    public:
 
+        int RENDER_DIST;
 
-    bool dirty = false;
+        glm::vec2 CurrentChunkPos={0,0};
 
-    // the path of the file
-    std::string WorldFilePath; 
-    // the file containing the world  
-    std::fstream file;
-    // WorldFilePath/world.dat
-    std::unordered_map<uint64_t, Chunk> Chunks;
-    // WorldFilePath/world.idx
-    std::unordered_map<uint64_t,uint64_t> ChunksIndex;
+        std::string FolderPath; 
+        std::fstream file;
+        std::unordered_map<uint64_t, Chunk> Chunks;
+        std::unordered_map<uint64_t,uint64_t> ChunksIndex;
+        World(int a, const std::string &path);
+        ~World();
 
 
 
-    std::vector<uint64_t> chunksToBeLoaded;
-    std::vector<uint64_t> chunksToBeSaved;
-    void notifyNeighbors(int cx,int cz);
+        void BreakBlock(int x, int y, int z);
+        void PlaceTree(const uint8_t tree[5][7][5], int worldX, int worldY,int worldZ);
 
-    void LoadChunk(int cx,int cz);
-    void SaveChunk(int cx, int cz);
-    void UpdateWorld();
+        void notifyNeighbors(int cx,int cz);
+        void DrawChunks();
+        void UpdateWorld(glm::vec2 pos);
+
+        void CreateChunk(int cx, int cz);
+    private:
 
 
-    std::unordered_map<uint64_t, Mesh> SuperChunksSolid;
-    std::unordered_map<uint64_t, Mesh> SuperChunksWater;
+        void LoadWorld();
+        void SaveWorld();
 
-    void UpdateSuperChunkMesh(int cx,int cz);
+        
+        void LoadChunk(int cx,int cz);
+        void SaveChunk(int cx, int cz);
 
-    void DrawChunks();
 
-    //void GenerateWorld();
-    void ReadIndexFile();
-    World(int a, const std::string &path);
-    
-    void PlaceTree(const uint8_t tree[5][7][5], int worldX, int worldY,int worldZ);
-
-    void CheckCurrentChunk(float x,float z);  // only use this to updte all the chunks
-    void BreakBlock(int x, int y, int z);
-    ~World();
 };
-
-//uint8_t getBlockAt(World& world,glm::vec3 blockPos);

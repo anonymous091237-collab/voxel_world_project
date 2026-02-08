@@ -42,7 +42,7 @@ int App::DrawBlocks() {
         
             } else if (!chunk.data) {
 
-                chunk.GenerateChunkData(myWorld->Chunks,oakTree);
+                chunk.GenerateChunkData(*myWorld,oakTree);
                 myWorld->notifyNeighbors(chunk.cx,chunk.cz);
                 chunk.data = true;
 
@@ -50,11 +50,7 @@ int App::DrawBlocks() {
         }
     }
 
-    
 
-
-
-    //glUniform3fv(glGetUniformLocation(shaderProgram, "chunkOffset"), 1, glm::value_ptr(glm::vec3(0)));
 
 
 

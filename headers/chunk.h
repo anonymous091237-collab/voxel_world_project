@@ -23,7 +23,7 @@ void LocalPos(float x, float z, int& lx, int& lz);
 void NotChunkKey(uint64_t key, int32_t& x, int32_t& z);
 uint64_t ChunkKey(int32_t x, int32_t z);
 
-
+class World;
 
 
 
@@ -52,7 +52,7 @@ public:
     Chunk(int a, int b);
     ~Chunk();
 
-    void GenerateChunkData(std::unordered_map<uint64_t, Chunk>& Chunks, const uint8_t tree[5][7][5]);
+    void GenerateChunkData(World& w, const uint8_t tree[5][7][5]);
 
     // --- Updated mesh functions now take renderPos for chunk-relative vertices ---
     void UpdateMeshWithAO(const std::unordered_map<uint64_t, Chunk>& worldChunks,const glm::vec3& renderPos,int numThreads = 4);
@@ -64,4 +64,3 @@ public:
       
    
 };
-int ComputeLOD(const glm::vec3& cameraPos ,int cx,int cz);
