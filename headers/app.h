@@ -7,6 +7,7 @@
 
 #include "blockoutline.h"
 #include "crosshair.h"
+#include "debug_ui.h"
 #include "physics.h"
 #include "render_graph.h"
 #include "shader.h"
@@ -62,6 +63,8 @@ class App
     bool isTextureVisible = false;
     bool quit = false;
 
+    int meshUpdatesThisFrame = 0;
+
     SDL_Event e;
 
     GLuint taaShader;
@@ -77,4 +80,5 @@ class App
     GLuint sceneShader;
 
     RenderGraph renderGraph;
+    DebugUI debugUI;
 };

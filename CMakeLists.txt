@@ -41,6 +41,23 @@ target_include_directories(VoxelWorld PRIVATE
     "${CMAKE_SOURCE_DIR}/dependencies/stb"
     "${CMAKE_SOURCE_DIR}/dependencies/json/single_include"
 )
+
+# --- ImGui (docking) ---
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/dependencies/imgui")
+set(IMGUI_SOURCES
+    ${IMGUI_DIR}/imgui.cpp
+    ${IMGUI_DIR}/imgui_demo.cpp
+    ${IMGUI_DIR}/imgui_draw.cpp
+    ${IMGUI_DIR}/imgui_tables.cpp
+    ${IMGUI_DIR}/imgui_widgets.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_sdl2.cpp
+    ${IMGUI_DIR}/backends/imgui_impl_opengl3.cpp
+)
+target_sources(VoxelWorld PRIVATE ${IMGUI_SOURCES})
+target_include_directories(VoxelWorld PRIVATE
+    ${IMGUI_DIR}
+    ${IMGUI_DIR}/backends
+)
 if(MINGW)
     target_link_options(VoxelWorld PRIVATE -mconsole)
 endif()

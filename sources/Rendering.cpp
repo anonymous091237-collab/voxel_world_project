@@ -20,6 +20,8 @@ void App::UpdateChunkMeshes() {
     int MaxUpdates = 3;
     int i = 0;
 
+    meshUpdatesThisFrame = 0;
+
     for (auto& pair : myWorld->Chunks) {
         Chunk &chunk = pair.second;
         //LOD = ComputeLOD(*pos,chunk.cx,chunk.cz);
@@ -28,6 +30,7 @@ void App::UpdateChunkMeshes() {
             if((chunk.dirty && chunk.data)) {
 
                 i++;
+                meshUpdatesThisFrame++;
                 //chunk.currentLOD = LOD;
                 chunk.UpdateMeshWithAO(myWorld->Chunks, *pos);
                 chunk.dirty = false;

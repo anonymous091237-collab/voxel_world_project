@@ -7,6 +7,9 @@ void App::handleEvent() {
 
 
     while (SDL_PollEvent(&e)) {
+        debugUI.ProcessEvent(e);
+        bool captureKeyboard = debugUI.WantsCaptureKeyboard();
+        bool captureMouse = debugUI.WantsCaptureMouse();
 
         switch (e.type) {
 
@@ -14,6 +17,23 @@ void App::handleEvent() {
                 quit = true;
             break;
             case SDL_KEYDOWN:
+                if (e.key.keysym.sym == SDLK_F3) {
+                    debugUI.Toggle();
+                    if (debugUI.IsVisible()) {
+                        SDL_SetRelativeMouseMode(SDL_FALSE);
+                    } else if (!paused) {
+                        SDL_SetRelativeMouseMode(SDL_TRUE);
+                    }
+                    break;
+                }
+
+                if ((e.key.keysym.sym == SDLK_LALT || e.key.keysym.sym == SDLK_RALT) && debugUI.IsVisible()) {
+                    SDL_SetRelativeMouseMode(SDL_FALSE);
+                    break;
+                }
+
+                if (captureKeyboard)
+                    break;
 
                 switch (e.key.keysym.sym) {
                     case SDLK_ESCAPE:
@@ -26,10 +46,6 @@ void App::handleEvent() {
                     break;
                     case SDLK_b:
 
-                        if (isTextureVisible)
-                            glPolygonMode(GL_FRONT_AND_BACK, GL_FILL);
-                        else
-                            glPolygonMode(GL_FRONT_AND_BACK, GL_LINE);
                         isTextureVisible = !isTextureVisible;
                     break;
                     case SDLK_t:
@@ -76,11 +92,19 @@ void App::handleEvent() {
             break;
             case SDL_MOUSEMOTION:
 
-                if (!paused)
+                if (!paused && SDL_GetRelativeMouseMode())
                 player->eyes.ProcessMouseMovement(e.motion.xrel, e.motion.yrel);
             break;
 
             case SDL_MOUSEBUTTONDOWN:
+                if (debugUI.IsVisible() && e.button.button == SDL_BUTTON_LEFT) {
+                    if (!SDL_GetRelativeMouseMode() && !debugUI.IsMouseOverUI()) {
+                        SDL_SetRelativeMouseMode(SDL_TRUE);
+                        break;
+                    }
+                    if (captureMouse)
+                        break;
+                }
 
                 if (!paused && e.button.button == SDL_BUTTON_LEFT) {
                     if (player->eyes.isFacingBlock)

@@ -123,6 +123,8 @@ bool App::gameInit()
     SDL_SetRelativeMouseMode(SDL_TRUE);
     lastFrame = SDL_GetTicks() * 0.001f;
 
+    debugUI.Init(window, context);
+
     BuildRenderGraph();
 
     return true;
@@ -222,6 +224,7 @@ void App::BuildRenderGraph()
 
         renderGraph.AddPass({"Opaque World", true, s,
             [this](const FrameContext &ctx) {
+                glPolygonMode(GL_FRONT_AND_BACK, isTextureVisible ? GL_LINE : GL_FILL);
                 glUseProgram(shaderProgram);
                 glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"),
                                    1, GL_FALSE, &ctx.view[0][0]);
@@ -249,6 +252,7 @@ void App::BuildRenderGraph()
 
         renderGraph.AddPass({"Water", true, s,
             [this](const FrameContext &ctx) {
+                glPolygonMode(GL_FRONT_AND_BACK, isTextureVisible ? GL_LINE : GL_FILL);
                 DrawWorldWater();
             }});
     }
@@ -289,7 +293,7 @@ void App::BuildRenderGraph()
             }});
     }
 
-    // --- 6. Debug text ---
+    // --- 6. Debug UI (ImGui) ---
     {
         PassState s;
         s.depthTest  = false;
@@ -297,12 +301,56 @@ void App::BuildRenderGraph()
         s.blend      = true;
         s.cullFace   = false;
 
-        renderGraph.AddPass({"Debug Text", true, s,
+        renderGraph.AddPass({"Debug UI", true, s,
             [this](const FrameContext &ctx) {
-                DrawText("X:" + std::to_string((int)floor(pos->x)) +
-                             "\nY:" + std::to_string((int)floor(pos->y)) +
-                             "\nZ:" + std::to_string((int)floor(pos->z)),
-                         {20, 20}, "#000000");
+                debugUI.BeginFrame();
+
+                DebugStats stats{};
+                // Performance
+                stats.fps         = (ctx.deltaTime > 0.0f) ? (1.0f / ctx.deltaTime) : 0.0f;
+                stats.frameTimeMs = ctx.deltaTime * 1000.0f;
+                stats.deltaTime   = ctx.deltaTime;
+                // Player / Camera
+                stats.posX = pos->x;
+                stats.posY = pos->y;
+                stats.posZ = pos->z;
+                stats.yaw  = player->eyes.Yaw;
+                stats.pitch = player->eyes.Pitch;
+                stats.fov  = player->eyes.FOV;
+                stats.velX = player->velocity.x;
+                stats.velY = player->velocity.y;
+                stats.velZ = player->velocity.z;
+                stats.onGround = player->onGround;
+                // World
+                stats.renderDistance       = myWorld->RENDER_DIST;
+                stats.loadedChunks         = static_cast<int>(myWorld->Chunks.size());
+                stats.dirtyChunks          = 0;
+                for (auto& [k, c] : myWorld->Chunks)
+                    if (c.dirty) stats.dirtyChunks++;
+                stats.meshUpdatesThisFrame = meshUpdatesThisFrame;
+                // Physics
+                stats.bodyCollision  = player->bodyCollision;
+                stats.headCollision  = player->HeadCollision;
+                stats.feetCollision  = player->FeetCollision;
+                stats.inWater        = player->inWAter;
+                // Rendering
+                stats.wireframe        = isTextureVisible;
+                stats.ambientOcclusion = AmbientOcclusion;
+
+                debugUI.Render(stats);
+
+                player->eyes.FOV = stats.fov;
+
+                if (stats.ambientOcclusion != AmbientOcclusion) {
+                    AmbientOcclusion = stats.ambientOcclusion;
+                    for (auto& pair : myWorld->Chunks) {
+                        pair.second.dirty = true;
+                    }
+                }
+
+                if (stats.wireframe != isTextureVisible) {
+                    isTextureVisible = stats.wireframe;
+                }
             }});
     }
 }
@@ -333,5 +381,6 @@ bool App::CreateShaders()
 void App::exitGame()
 {
     pos = nullptr;
+    debugUI.Shutdown();
     SDL_Quit();
 }
