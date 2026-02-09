@@ -8,6 +8,7 @@
 #include "blockoutline.h"
 #include "crosshair.h"
 #include "physics.h"
+#include "render_graph.h"
 #include "shader.h"
 // forward declarations
 typedef unsigned int GLuint;
@@ -21,9 +22,12 @@ class App
 
   private:
     bool CreateShaders();
+    void BuildRenderGraph();
     void handleEvent();
     void DrawText(const std::string &text, glm::ivec2 position, const std::string &color, float scale = 1.0f);
-    int DrawBlocks();
+    void UpdateChunkMeshes();
+    void DrawWorldSolid();
+    void DrawWorldWater();
 
     const int NBmotionblurframes = 4;
 
@@ -71,4 +75,6 @@ class App
     GLuint textVBO;
     GLuint atlasTex;
     GLuint sceneShader;
+
+    RenderGraph renderGraph;
 };

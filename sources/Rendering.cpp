@@ -16,17 +16,10 @@ void App::DrawText(const std::string& text, glm::ivec2 position,const std::strin
 
 
 
-int App::DrawBlocks() {
-
-
-
+void App::UpdateChunkMeshes() {
     int MaxUpdates = 3;
     int i = 0;
 
-    int nbtriangles = 0;
-
-
-    
     for (auto& pair : myWorld->Chunks) {
         Chunk &chunk = pair.second;
         //LOD = ComputeLOD(*pos,chunk.cx,chunk.cz);
@@ -49,18 +42,19 @@ int App::DrawBlocks() {
             }
         }
     }
+}
 
-    
+void App::DrawWorldSolid() {
+    for (auto& pair : myWorld->Chunks) {
+        pair.second.DrawChunk();
+    }
+    glBindVertexArray(0);
+}
 
-
-
-    //glUniform3fv(glGetUniformLocation(shaderProgram, "chunkOffset"), 1, glm::value_ptr(glm::vec3(0)));
-
-
-
-    myWorld->DrawChunks();
-
-
-    return nbtriangles;
+void App::DrawWorldWater() {
+    for (auto& pair : myWorld->Chunks) {
+        pair.second.DrawWater();
+    }
+    glBindVertexArray(0);
 }
 

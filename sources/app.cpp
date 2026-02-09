@@ -123,6 +123,8 @@ bool App::gameInit()
     SDL_SetRelativeMouseMode(SDL_TRUE);
     lastFrame = SDL_GetTicks() * 0.001f;
 
+    BuildRenderGraph();
+
     return true;
 }
 
@@ -169,42 +171,27 @@ bool App::runGame()
         // Smoothout the movement to match the individuals framerates
         float alpha = glm::clamp(accumulatedTime / TICK, 0.0f, 1.0f);
         *pos = glm::mix(player->PreviousTickPosition, player->CurrentTickPosition, alpha);
-        //Clear the screen
-        glClearColor(0.5f, 0.7f, 0.9f, 1.0f); // sky color
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glUseProgram(shaderProgram);
 
-        // Matrices
-        glm::mat4 projection = glm::perspective(glm::radians(player->eyes.FOV), (float)SCR_WIDTH / (float)SCR_HEIGHT,
-                                                0.2f, (float)myWorld->RENDER_DIST * 16);
-
-
-        glUniform3fv(glGetUniformLocation(shaderProgram, "uCameraPos"), 1, glm::value_ptr(*pos));
-
-        glm::mat4 view = glm::lookAt(*pos, *pos + player->eyes.Front, player->eyes.Up);
-
-        // Update Frustum with the *Physical* position (optional, but cleaner for culling)
-        player->eyes.UpdateFrustum(projection);
-
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
-
-
-
-        // Render the world
-        DrawBlocks();
+        // Update mesh data (chunk gen / remesh) before rendering
+        UpdateChunkMeshes();
 
         player->eyes.BlockFacing(*myWorld);
 
-        if (player->eyes.isFacingBlock) {
-            outline->Draw(outlineShader, player->eyes.facingBlockPos, view, projection);
-        }
-        crosshair->Draw(crosshairShader, SCR_WIDTH, SCR_HEIGHT);
+        // Build per-frame context
+        FrameContext fctx{};
+        fctx.view         = glm::lookAt(*pos, *pos + player->eyes.Front, player->eyes.Up);
+        fctx.projection   = glm::perspective(glm::radians(player->eyes.FOV),
+                                              (float)SCR_WIDTH / (float)SCR_HEIGHT,
+                                              0.2f, (float)myWorld->RENDER_DIST * 16);
+        fctx.cameraPos    = *pos;
+        fctx.skyColor     = skyColor;
+        fctx.screenWidth  = SCR_WIDTH;
+        fctx.screenHeight = SCR_HEIGHT;
+        fctx.deltaTime    = deltaTime;
 
-        // Draw debug UI
-        DrawText("X :" + std::to_string((int)floor(pos->x)) + "\nY :" + std::to_string((int)floor(pos->y)) +
-                     "\nZ :" + std::to_string((int)floor(pos->z)),
-                 {20, 20}, "#000000");
+        player->eyes.UpdateFrustum(fctx.projection);
+
+        renderGraph.Execute(fctx);
 
         SDL_GL_SwapWindow(window);
     }
@@ -212,6 +199,113 @@ bool App::runGame()
 }
 
 
+
+
+void App::BuildRenderGraph()
+{
+    renderGraph.Clear();
+
+    // --- 1. Clear ---
+    renderGraph.AddPass({"Clear", true, {},
+        [this](const FrameContext &ctx) {
+            glClearColor(ctx.skyColor.r, ctx.skyColor.g, ctx.skyColor.b, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        }});
+
+    // --- 2. Opaque world (solid chunks) ---
+    {
+        PassState s;
+        s.depthTest  = true;
+        s.depthWrite = true;
+        s.blend      = false;
+        s.cullFace   = true;
+
+        renderGraph.AddPass({"Opaque World", true, s,
+            [this](const FrameContext &ctx) {
+                glUseProgram(shaderProgram);
+                glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"),
+                                   1, GL_FALSE, &ctx.view[0][0]);
+                glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"),
+                                   1, GL_FALSE, &ctx.projection[0][0]);
+                glUniform3fv(glGetUniformLocation(shaderProgram, "uCameraPos"),
+                             1, &ctx.cameraPos[0]);
+
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D_ARRAY, TextureArray);
+
+                DrawWorldSolid();
+            }});
+    }
+
+    // --- 3. Transparent world (water) ---
+    {
+        PassState s;
+        s.depthTest  = true;
+        s.depthWrite = false;
+        s.blend      = true;
+        s.blendSrc   = GL_SRC_ALPHA;
+        s.blendDst   = GL_ONE_MINUS_SRC_ALPHA;
+        s.cullFace   = true;
+
+        renderGraph.AddPass({"Water", true, s,
+            [this](const FrameContext &ctx) {
+                DrawWorldWater();
+            }});
+    }
+
+    // --- 4. Block outline ---
+    {
+        PassState s;
+        s.depthTest  = true;
+        s.depthWrite = true;
+        s.blend      = false;
+        s.cullFace   = false;
+        s.lineWidth  = 2.0f;
+
+        renderGraph.AddPass({"Block Outline", true, s,
+            [this](const FrameContext &ctx) {
+                if (!player->eyes.isFacingBlock)
+                    return;
+                outline->Draw(outlineShader,
+                              player->eyes.facingBlockPos,
+                              ctx.view, ctx.projection);
+            }});
+    }
+
+    // --- 5. Crosshair (screen-space overlay) ---
+    {
+        PassState s;
+        s.depthTest  = false;
+        s.depthWrite = false;
+        s.blend      = true;
+        s.blendSrc   = GL_ONE_MINUS_DST_COLOR;
+        s.blendDst   = GL_ZERO;
+        s.cullFace   = false;
+
+        renderGraph.AddPass({"Crosshair", true, s,
+            [this](const FrameContext &ctx) {
+                crosshair->Draw(crosshairShader,
+                                ctx.screenWidth, ctx.screenHeight);
+            }});
+    }
+
+    // --- 6. Debug text ---
+    {
+        PassState s;
+        s.depthTest  = false;
+        s.depthWrite = false;
+        s.blend      = true;
+        s.cullFace   = false;
+
+        renderGraph.AddPass({"Debug Text", true, s,
+            [this](const FrameContext &ctx) {
+                DrawText("X:" + std::to_string((int)floor(pos->x)) +
+                             "\nY:" + std::to_string((int)floor(pos->y)) +
+                             "\nZ:" + std::to_string((int)floor(pos->z)),
+                         {20, 20}, "#000000");
+            }});
+    }
+}
 
 
 bool App::CreateShaders()

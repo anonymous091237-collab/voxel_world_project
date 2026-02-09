@@ -152,25 +152,17 @@ void World::UpdateSuperChunkMesh(int superChunkX, int superChunkZ) {
 
 
 void World::DrawChunks() {
-
-    glDepthMask(GL_TRUE);
-    glDisable(GL_BLEND);
+    // State is now managed by the render graph.
+    // This method is kept for backward compatibility but
+    // the render graph calls DrawChunk()/DrawWater() per-chunk directly.
 
     // Solid blocks
     for (auto& pair : Chunks) pair.second.DrawChunk();
-
     glBindVertexArray(0);
 
     // Water blocks (transparent)
-    glDepthMask(GL_FALSE);
-    glEnable(GL_BLEND);
-    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
     for (auto& pair : Chunks) pair.second.DrawWater();
-    
     glBindVertexArray(0);
-    glDepthMask(GL_TRUE);
-    glDisable(GL_BLEND);
 }
 
 

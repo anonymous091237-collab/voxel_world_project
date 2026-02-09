@@ -39,7 +39,6 @@ BlockOutline::BlockOutline() {
 
 void BlockOutline::Draw(GLuint shaderProgram, glm::vec3 position, glm::mat4 view, glm::mat4 proj) {
     glUseProgram(shaderProgram);
-    glLineWidth(2.0f);
     glm::mat4 model = glm::translate(glm::mat4(1.0f), position);
     glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "model"), 1, GL_FALSE, &model[0][0]);
     glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"), 1, GL_FALSE, &view[0][0]);
