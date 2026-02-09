@@ -10,8 +10,15 @@ void DebugUI::Init(SDL_Window* window, SDL_GLContext glContext) {
 
     ImGuiIO& io = ImGui::GetIO();
     io.ConfigFlags |= ImGuiConfigFlags_DockingEnable;
+    io.ConfigFlags |= ImGuiConfigFlags_ViewportsEnable;
 
     ImGui::StyleColorsDark();
+
+    ImGuiStyle& style = ImGui::GetStyle();
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+        style.WindowRounding = 0.0f;
+        style.Colors[ImGuiCol_WindowBg].w = 1.0f;
+    }
 
     ImGui_ImplSDL2_InitForOpenGL(window, glContext);
     ImGui_ImplOpenGL3_Init("#version 430");
@@ -35,25 +42,32 @@ void DebugUI::BeginFrame() {
 }
 
 void DebugUI::Render(DebugStats& stats) {
-    if (!m_visible) {
+    if (m_visible) {
+        ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
+                                     ImGuiDockNodeFlags_PassthruCentralNode);
+
+        DrawPerformanceWindow(stats);
+        DrawPlayerWindow(stats);
+        DrawWorldWindow(stats);
+        DrawRenderingWindow(stats);
+
+        m_mouseOverUI = ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
+                        ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive();
+    } else {
         m_mouseOverUI = false;
-        ImGui::EndFrame();
-        return;
     }
-
-    ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
-                                 ImGuiDockNodeFlags_PassthruCentralNode);
-
-    DrawPerformanceWindow(stats);
-    DrawPlayerWindow(stats);
-    DrawWorldWindow(stats);
-    DrawRenderingWindow(stats);
-
-    m_mouseOverUI = ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
-                    ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive();
 
     ImGui::Render();
     ImGui_ImplOpenGL3_RenderDrawData(ImGui::GetDrawData());
+
+    ImGuiIO& io = ImGui::GetIO();
+    if (io.ConfigFlags & ImGuiConfigFlags_ViewportsEnable) {
+        SDL_Window* backupWindow = SDL_GL_GetCurrentWindow();
+        SDL_GLContext backupContext = SDL_GL_GetCurrentContext();
+        ImGui::UpdatePlatformWindows();
+        ImGui::RenderPlatformWindowsDefault();
+        SDL_GL_MakeCurrent(backupWindow, backupContext);
+    }
 }
 
 bool DebugUI::WantsCaptureMouse() const {
