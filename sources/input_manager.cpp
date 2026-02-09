@@ -54,39 +54,33 @@ void InputManager::BindMouse(Action action, uint8_t button) {
 
 // --- JSON key name helpers ---
 
-static const std::unordered_map<std::string, Action>& ActionNameMap() {
-    static const std::unordered_map<std::string, Action> map = {
-        {"MoveForward",       Action::MoveForward},
-        {"MoveBackward",      Action::MoveBackward},
-        {"MoveLeft",          Action::MoveLeft},
-        {"MoveRight",         Action::MoveRight},
-        {"Jump",              Action::Jump},
-        {"Sneak",             Action::Sneak},
-        {"Sprint",            Action::Sprint},
-        {"BreakBlock",        Action::BreakBlock},
-        {"PlaceBlock",        Action::PlaceBlock},
-        {"PlaceTree",         Action::PlaceTree},
-        {"TogglePause",       Action::TogglePause},
-        {"ToggleWireframe",   Action::ToggleWireframe},
-        {"ToggleAO",          Action::ToggleAO},
-        {"ToggleFullscreen",  Action::ToggleFullscreen},
-        {"ToggleZoom",        Action::ToggleZoom},
-        {"DebugBoostUp",      Action::DebugBoostUp},
-        {"DebugBoostForward", Action::DebugBoostForward},
-    };
-    return map;
-}
+static const std::unordered_map<std::string, Action> kActionNameMap = {
+    {"MoveForward",       Action::MoveForward},
+    {"MoveBackward",      Action::MoveBackward},
+    {"MoveLeft",          Action::MoveLeft},
+    {"MoveRight",         Action::MoveRight},
+    {"Jump",              Action::Jump},
+    {"Sneak",             Action::Sneak},
+    {"Sprint",            Action::Sprint},
+    {"BreakBlock",        Action::BreakBlock},
+    {"PlaceBlock",        Action::PlaceBlock},
+    {"PlaceTree",         Action::PlaceTree},
+    {"TogglePause",       Action::TogglePause},
+    {"ToggleWireframe",   Action::ToggleWireframe},
+    {"ToggleAO",          Action::ToggleAO},
+    {"ToggleFullscreen",  Action::ToggleFullscreen},
+    {"ToggleZoom",        Action::ToggleZoom},
+    {"DebugBoostUp",      Action::DebugBoostUp},
+    {"DebugBoostForward", Action::DebugBoostForward},
+};
 
-static const std::unordered_map<Action, std::string>& ActionToNameMap() {
-    static std::unordered_map<Action, std::string> map = []() {
-        std::unordered_map<Action, std::string> m;
-        for (const auto& pair : ActionNameMap()) {
-            m[pair.second] = pair.first;
-        }
-        return m;
-    }();
+static const std::unordered_map<Action, std::string> kActionToNameMap = []() {
+    std::unordered_map<Action, std::string> map;
+    for (const auto& pair : kActionNameMap) {
+        map[pair.second] = pair.first;
+    }
     return map;
-}
+}();
 
 static std::string KeyCodeToName(SDL_Keycode key) {
     const char* name = SDL_GetKeyName(key);
@@ -104,8 +98,8 @@ void InputManager::LoadBindings(const std::string& path) {
     try {
         json j = json::parse(file);
         for (auto& [actionName, keyName] : j.items()) {
-            auto ait = ActionNameMap().find(actionName);
-            if (ait == ActionNameMap().end()) continue;
+            auto ait = kActionNameMap.find(actionName);
+            if (ait == kActionNameMap.end()) continue;
 
             std::string val = keyName.get<std::string>();
 
@@ -137,7 +131,7 @@ void InputManager::LoadBindings(const std::string& path) {
 void InputManager::SaveBindings(const std::string& path) {
     json j;
 
-    for (const auto& pair : ActionToNameMap()) {
+    for (const auto& pair : kActionToNameMap) {
         Action action = pair.first;
         const std::string& actionName = pair.second;
 
