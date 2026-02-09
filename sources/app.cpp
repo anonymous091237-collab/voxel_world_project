@@ -185,7 +185,7 @@ bool App::runGame()
         {
             // Update player position based on input
             player->SetPosition(inputManager);
-            myWorld->CheckCurrentChunk(pos->x, pos->z);
+            myWorld->UpdateWorld({pos->x, pos->z});
             accumulatedTime -= TICK;
         }
 

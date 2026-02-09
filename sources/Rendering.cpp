@@ -38,7 +38,7 @@ void App::UpdateChunkMeshes() {
         
             } else if (!chunk.data) {
 
-                chunk.GenerateChunkData(myWorld->Chunks,oakTree);
+                chunk.GenerateChunkData(*myWorld,oakTree);
                 myWorld->notifyNeighbors(chunk.cx,chunk.cz);
                 chunk.data = true;
 

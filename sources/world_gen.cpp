@@ -4,7 +4,6 @@
 
 
 
-
 void ChunkPos(float x, float z, int& cx, int& cz) {
 
     cx = (int)std::floor(x * 0.0625f);
@@ -32,43 +31,7 @@ void NotChunkKey(uint64_t key, int32_t& x, int32_t& z) {
 
 
 
-// Reloads world chunks
-void World::UpdateWorld() {
-    std::cerr << "Updating world"<<std::endl;
-    int r = RENDER_DIST;
-    // Check all chunks who reside within
-    // a circle with a radius of 'r'
-    for (int i = -r; i <= r; i++) {
-        for (int j = -r; j <= r; j++) {
-            if (i * i + j * j <= r * r) {
 
-                int cx = CurrentChunkX + i;
-                int cz = CurrentChunkZ + j;
-                LoadChunk(cx, cz);
-
-            }
-        }
-    }
-
-    // Loop over all loaded chunks
-    for (auto it = Chunks.begin(); it != Chunks.end();) {
-        Chunk& chunk = it->second;
-
-        int dx = chunk.cx - CurrentChunkX;
-        int dz = chunk.cz - CurrentChunkZ;
-
-        // Check if chunk is outside the circle
-        if (dx * dx + dz * dz > r * r) {
-            SaveChunk(chunk.cx, chunk.cz);
-            it = Chunks.erase(it);
-        } else {
-            ++it;
-        }
-    }
-    std::cerr << "Finished updating world"<<std::endl;
-
-
-}
 
 
 
@@ -85,111 +48,130 @@ inline int floorDiv(int a, int b) {
 
 
 
-void World::UpdateSuperChunkMesh(int superChunkX, int superChunkZ) {
-    // Superchunk key
-    int sx = floorDiv(superChunkX,4);
-    int sz = floorDiv(superChunkZ,4);
 
-    Mesh& Solid = SuperChunksSolid[ChunkKey(sx, sz)];
-    Mesh& Water = SuperChunksWater[ChunkKey(sx, sz)];
 
-    Solid.Mesh.clear();
-    Water.Mesh.clear();
 
-    // Number of chunks per superchunk
-    const int superchunkSize = 4;
 
-    // Compute superchunk world offset
-    glm::vec3 superOffset(
-        float(sx * 16 * superchunkSize),
-        0.0f,
-        float(sz * 16 * superchunkSize)
-    );
 
-    // Iterate over all chunks inside the superchunk
-    for (int dx = 0; dx < superchunkSize; dx++) {
-        for (int dz = 0; dz < superchunkSize; dz++) {
-            int chunkX = sx * superchunkSize + dx;
-            int chunkZ = sz * superchunkSize + dz;
 
-            auto chunkIt = Chunks.find(ChunkKey(chunkX, chunkZ));
-            if (chunkIt == Chunks.end()) continue;
 
-            Chunk& c = chunkIt->second;
 
-            // Compute the chunk's offset inside the superchunk
-            glm::vec3 chunkOffset(
-                float(dx * 16),
-                0.0f,
-                float(dz * 16)
-            );
 
-            // Add vertices from the chunk to the superchunk mesh
-            for (const Vertex& v : c.Solid.Mesh) {
-                Vertex offsetV = v;
-                offsetV.position += glm::vec4(superOffset + chunkOffset, 0.0f);
-                Solid.Mesh.push_back(offsetV);
-            }
 
-            for (const Vertex& v : c.Water.Mesh) {
-                Vertex offsetV = v;
-                offsetV.position += glm::vec4(superOffset + chunkOffset, 0.0f);
-                Water.Mesh.push_back(offsetV);
+
+
+
+
+
+void World::UpdateWorld(glm::vec2 pos) {
+    int cx, cz;
+    ChunkPos(pos.x, pos.y, cx, cz);
+    if (CurrentChunkPos == glm::vec2(cx,cz)) return;
+
+
+    // Reload the world if we moved out of the chunk
+    CurrentChunkPos = glm::vec2(cx,cz);
+
+    // Reloads world chunks
+
+    std::cerr << "Updating world"<<std::endl;
+
+    // Check all chunks who reside within a circle with a radius of 'r'
+    for (int i = -RENDER_DIST; i <= RENDER_DIST; i++) {
+        for (int j = -RENDER_DIST; j <= RENDER_DIST; j++) {
+            if (i * i + j * j <= RENDER_DIST*RENDER_DIST) {
+
+                int cx = CurrentChunkPos.x  + i;
+                int cz = CurrentChunkPos.y  + j;
+                LoadChunk(cx, cz);
+
+
             }
         }
     }
 
-    Solid.vertexCount = Solid.Mesh.size();
-    Water.vertexCount = Water.Mesh.size();
+    // Loop over all loaded chunks
+    for (auto it = Chunks.begin(); it != Chunks.end(); ) {
+        Chunk& chunk = it->second;
 
-    UploadMeshToGPU(Solid.VAO, Solid.VBO, Solid.Mesh);
-    UploadMeshToGPU(Water.VAO, Water.VBO, Water.Mesh);
+        int dx = chunk.cx - CurrentChunkPos.x;
+        int dz = chunk.cz - CurrentChunkPos.y;
+
+        if (dx*dx + dz*dz > RENDER_DIST*RENDER_DIST) {
+            SaveChunk(chunk.cx, chunk.cz);
+            it = Chunks.erase(it);   // erase safely
+        } else {
+            ++it;
+        }
+    }
+    std::cerr << "Finished updating world"<<std::endl;
+
+}
+
+World::~World() {
+    SaveWorld();
 }
 
 
 
 
 
-
-void World::DrawChunks() {
-    // State is now managed by the render graph.
-    // This method is kept for backward compatibility but
-    // the render graph calls DrawChunk()/DrawWater() per-chunk directly.
-
-    // Solid blocks
-    for (auto& pair : Chunks) pair.second.DrawChunk();
-    glBindVertexArray(0);
-
-    // Water blocks (transparent)
-    for (auto& pair : Chunks) pair.second.DrawWater();
-    glBindVertexArray(0);
+World::World(int a, const std::string& path) {
+    FolderPath = path;
+    RENDER_DIST = a;
+    LoadWorld();
+    std::cout << "Constructed world successfully"<<std::endl;
 }
 
 
 
 
 
+void World::LoadWorld() {
+
+    std::cerr << "Opening world files..." << std::endl;
+
+    // Ensure world.dat exists
+    std::ifstream check(FolderPath + "/world.dat", std::ios::binary);
+    if (!check.is_open()) {
+        std::ofstream create(FolderPath + "/world.dat", std::ios::binary);
+        create.close();
+    }
+    check.close();
 
 
+    // Open for reading and writing
+    file.open(FolderPath + "/world.dat",std::ios::binary | std::ios::in | std::ios::out);
+
+    if (!file.is_open()) {
+        throw std::runtime_error("Failed to open world.dat!");
+    }
 
 
+    std::cout << "Reading index..." << std::endl;
 
-void World::ReadIndexFile() {
     ChunksIndex.clear();
 
-    std::ifstream inputFile(WorldFilePath + "/world.idx",std::ios::binary | std::ios::in);
+    std::ifstream inputFile(FolderPath + "/world.idx",std::ios::binary | std::ios::in);
 
-    //std::ifstream inputFile(WorldFilePath + "/world.idx", std::ios::binary);
     if (!inputFile.is_open()) {
-        std::cout << "Index file not found, creating new world and index file" << std::endl;
+        std::cout << "Index file not found!\n creating new world and index file..." << std::endl;
 
         // Create an empty index file
-        std::ofstream indexOut(WorldFilePath + "/world.idx", std::ios::binary | std::ios::trunc);
+        std::ofstream indexOut(FolderPath + "/world.idx", std::ios::binary | std::ios::trunc);
 
-        if (!indexOut.is_open()) 
-        std::cerr << "Failed to create new index file!" << std::endl;
-        //indexOut.close(); 
-        return; 
+        if (!indexOut.is_open()) {
+            
+            std::filesystem::remove(FolderPath + "/world.idx");
+            throw std::runtime_error("Failed to create new index file!");
+
+        }
+        indexOut.close();
+        // Reopen for reading
+        inputFile.open(FolderPath + "/world.idx", std::ios::binary);
+        if (!inputFile.is_open()) {
+            throw std::runtime_error("Failed to reopen index file!");
+        }
     }
 
 
@@ -198,89 +180,162 @@ void World::ReadIndexFile() {
         if (inputFile.read(reinterpret_cast<char*>(&value), sizeof(uint64_t))) {
             ChunksIndex[key] = value;
         } else {
-            std::cerr << "Error: Unexpected end of file" << std::endl;
-            break;
+            throw std::runtime_error("Error: Unexpected end of file...");
+
         }
     }
 
-    std::cout << "Successfully read " << ChunksIndex.size() << " chunks from index." << std::endl;
+    std::cerr << "Successfully read " << ChunksIndex.size() << " chunks from index." << std::endl;
     inputFile.close();
-}
+
+
+    std::cerr << "Loading the world..." << std::endl;
 
 
 
 
-void World::CheckCurrentChunk(float x, float z) {
-    int cx, cz;
-    ChunkPos(x, z, cx, cz);
 
-    if (CurrentChunkX != cx || CurrentChunkZ != cz) {
-        CurrentChunkX = cx;
-        CurrentChunkZ = cz;
-        // Reload the world if we moved out of the chunk
-        UpdateWorld();
+
+
+    // Check all chunks who reside withi a circle with a radius of RENDER_DIST
+    for (int i = -RENDER_DIST; i <= RENDER_DIST; i++) {
+        for (int j = -RENDER_DIST; j <= RENDER_DIST; j++) {
+
+            if (i * i + j * j <= RENDER_DIST*RENDER_DIST) {
+
+                int cx = CurrentChunkPos.x + i;
+                int cz = CurrentChunkPos.y + j;
+                LoadChunk(cx, cz);
+
+            }
+        }
     }
+
+
+    std::cerr << "World loaded"<<std::endl;
+
 }
 
-World::~World() {
-    // Save all chunks
+
+
+
+
+void World::CreateChunk(int cx, int cz) {
+
+    Chunk tempChunk(cx, cz);
+    uint64_t key = ChunkKey(cx,cz);
+    // Insert  the new address.
+    ChunksIndex[key] = ChunksIndex.size()* sizeof(tempChunk.blocks);
+
+    tempChunk.data = false;
+    tempChunk.dirty = true;
+
+    Chunks.emplace(key, std::move(tempChunk));
+}
+
+
+
+
+
+
+void World::SaveWorld() {
+
+    // Loop over all loaded chunks
     for (auto& [key, chunk] : Chunks) {
-        if (chunk.dirty) {
-            SaveChunk(chunk.cx, chunk.cz);
+        SaveChunk(chunk.cx, chunk.cz);
+    }
+
+    std::ofstream outputFile(FolderPath + "/world.idx",std::ios::binary | std::ios::trunc);
+
+    for (auto& [key,value] : ChunksIndex) {
+
+
+        outputFile.write(reinterpret_cast<const char*>(&key), sizeof(uint64_t));
+        outputFile.write(reinterpret_cast<const char*>(&value), sizeof(uint64_t));
+
+
+        if(!outputFile) {
+             throw std::runtime_error("Error writing world index file");
+
         }
     }
-
-    // Close blocks file
-    if (file.is_open()) {
-        file.flush();
-        file.close();
-    }
-
-    // Save index file
-    std::ofstream indexOut(WorldFilePath + "/world.idx",std::ios::binary | std::ios::trunc);
-    if (indexOut.is_open()) {
-
-        for (auto& [key, offset] : ChunksIndex) {
-
-            indexOut.write(reinterpret_cast<const char*>(&key),sizeof(uint64_t));
-            indexOut.write(reinterpret_cast<const char*>(&offset),sizeof(uint64_t));
-        }
-        indexOut.flush();
-        indexOut.close();
-    }
+    
+    std::cerr << "Successfully saved" << ChunksIndex.size() << " chunks to index." << std::endl;
+    outputFile.close();
 }
 
-World::World(int a, const std::string& path) {
-    WorldFilePath = path;
-    RENDER_DIST = a;
-    std::cout << "Opening world files..." << std::endl;
-    std::error_code ec;
-    std::filesystem::create_directories(WorldFilePath, ec);
-    if (ec) {
-        std::cerr << "Failed to create world directory: " << WorldFilePath << std::endl;
-        std::exit(1);
-    }
-    // Ensure world.dat exists
-    std::ifstream check(WorldFilePath + "/world.dat", std::ios::binary);
-    if (!check.is_open()) {
-        std::ofstream create(WorldFilePath + "/world.dat", std::ios::binary);
-        create.close();
-    }
-    check.close();
 
 
-    // Open for reading and writing
-    file.open(WorldFilePath + "/world.dat",std::ios::binary | std::ios::in | std::ios::out);
-    if (!file.is_open()) {
-        std::cerr << "Failed to open world.dat!" << std::endl;
-        std::exit(1);
+
+// Load a specific chunk from file by it's address
+void World::LoadChunk(int cx, int cz) {
+    
+    file.clear();
+    uint64_t key = ChunkKey(cx, cz);
+
+    //Return if Chunk already loaded
+    if (Chunks.find(key) != Chunks.end()) return;
+
+
+    
+
+
+    auto indexIt = ChunksIndex.find(key);
+
+    // If chunk is new
+    if (indexIt == ChunksIndex.end()) {
+        CreateChunk(cx,cz);
+    } 
+    // If chunk is old
+    else {
+        Chunk tempChunk(cx, cz);
+        file.clear();
+        file.seekg(indexIt->second);
+        if (!file.good()) {
+            throw std::runtime_error("Error cannot find data of chunk ");
+        }
+        file.read(reinterpret_cast<char*>(tempChunk.blocks), sizeof(tempChunk.blocks));
+        tempChunk.data = true;
+        tempChunk.dirty = true;
+        notifyNeighbors(cx, cz);
+        Chunks.emplace(key, std::move(tempChunk));
     }
 
-       std::cout << "Reading index..." << std::endl;
-    ReadIndexFile();
-    std::cout << "Updating world..." << std::endl;
-    UpdateWorld();
-    std::cerr << "Constructed world successfully"<<std::endl;
+}
+
+
+
+
+
+
+
+// Save a specific chunk to file along with it's address
+void World::SaveChunk(int cx, int cz) {
+
+    file.clear();
+
+    uint64_t key = ChunkKey(cx, cz);
+    auto it = Chunks.find(key);
+
+    if (it == Chunks.end()) {
+        throw std::runtime_error("Error chunk doesn't exist cannot save it");
+    }
+    Chunk* chunk = &it->second;
+
+    auto indexIt = ChunksIndex.find(key);
+
+    if (indexIt == ChunksIndex.end()) {
+        throw std::runtime_error("Error chunk address doesn't exist cannot save it");
+    }
+
+    file.seekp(indexIt->second);
+    file.write(reinterpret_cast<const char*>(chunk->blocks), sizeof(chunk->blocks));
+
+    if (!file.good()) {
+        throw std::runtime_error("Failed to save chunk");
+    }
+    file.flush();
+    
 }
 
 
@@ -306,87 +361,6 @@ void World::BreakBlock(int x, int y, int z) {
     }
 
 }
-
-// Load a specific chunk from file by it's address
-void World::LoadChunk(int cx, int cz) {
-    uint64_t key = ChunkKey(cx, cz);
-
-    // Check if chunk already loaded
-    if (Chunks.find(key) != Chunks.end()) return;
-
-    // Create temporary chunk obj
-    Chunk temp(cx, cz);
-
-    // Look for chunk Adress
-    auto indexIt = ChunksIndex.find(key);
-
-    // Check if chunk has been created before
-    if (indexIt != ChunksIndex.end()) {
-        // Chunk exists on disk
-        file.clear();
-        //Point towards chunk data
-        file.seekg(indexIt->second);
-        if (file.good()) {
-            //found chunk data
-            file.read(reinterpret_cast<char*>(temp.blocks), sizeof(temp.blocks));
-            temp.data = true;
-        } else std::cerr << "Failed to seek chunk data" << std::endl;
-
-    }
-    // Set it to dirty to build it's mesh in game loop
-    temp.dirty = true;
-    // Finally adding the temporary chunks to the map
-    Chunks.emplace(key, std::move(temp));
-    notifyNeighbors(cx,cz);
-}
-
-
-
-// Save a specific chunk to file along with it's address
-void World::SaveChunk(int cx, int cz) {
-    uint64_t key = ChunkKey(cx, cz);
-
-    notifyNeighbors(cx,cz);
-    auto it = Chunks.find(key);
-
-    // Check chunk existance
-    if (it == Chunks.end()) return;
-
-
-    file.clear();
-    Chunk& chunk = it->second;
-
-    auto indexIt = ChunksIndex.find(key);
-    std::streampos Address;
-
-
-    // Check Adress Existance
-    if (indexIt != ChunksIndex.end()) {
-        // Get the offset
-        Address = indexIt->second;
-        // Go to specific address
-        file.seekp(Address);
-    } else {
-        // Go to file end
-        file.seekp(0, std::ios::end);
-        // Set of offest to index file end
-        Address = file.tellp();
-        // Add new chunk address
-        ChunksIndex[key] = (uint64_t)Address;
-    }
-
-    // Overrite any chunk data
-    file.write(reinterpret_cast<const char*>(chunk.blocks), sizeof(chunk.blocks));
-
-    if (file.good()) file.flush();
-    else std::cerr << "Failed to save chunk " << key << std::endl;
-    
-}
-
-
-
-
-
 
 void World::PlaceTree(const uint8_t tree[5][7][5], int worldX, int worldY, int worldZ) {
 
@@ -457,3 +431,30 @@ void World::notifyNeighbors(int cx, int cz) {
         }
     }
 }
+
+
+
+
+
+void World::DrawChunks() {
+
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+
+    // Solid blocks
+    for (auto& pair : Chunks) pair.second.DrawChunk();
+
+    glBindVertexArray(0);
+
+    // Water blocks (transparent)
+    glDepthMask(GL_FALSE);
+    glEnable(GL_BLEND);
+    glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
+    for (auto& pair : Chunks) pair.second.DrawWater();
+    
+    glBindVertexArray(0);
+    glDepthMask(GL_TRUE);
+    glDisable(GL_BLEND);
+}
+
