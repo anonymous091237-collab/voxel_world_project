@@ -10,8 +10,20 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Debug)
 endif()
 
-# --- Find OpenGL ---
+# --- Output directories ---
+# For single-config generators (e.g., Ninja), place binaries in build/<config>.
+if(NOT CMAKE_CONFIGURATION_TYPES)
+    set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/${CMAKE_BUILD_TYPE}")
+endif()
+
+# --- Find OpenGL and dependencies ---
 find_package(OpenGL REQUIRED)
+
+set(SDL_SHARED OFF CACHE BOOL "" FORCE)
+set(SDL_STATIC ON CACHE BOOL "" FORCE)
+set(SDL_TEST OFF CACHE BOOL "" FORCE)
+add_subdirectory("${CMAKE_SOURCE_DIR}/dependencies/SDL2" EXCLUDE_FROM_ALL)
+add_subdirectory("${CMAKE_SOURCE_DIR}/dependencies/glew-cmake" EXCLUDE_FROM_ALL)
 
 # --- Source files ---
 file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
@@ -19,32 +31,53 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 )
 
 # --- Header directories ---
-include_directories(
-    "${CMAKE_SOURCE_DIR}/headers"
-    "${CMAKE_SOURCE_DIR}/dependencies/include"
-)
+# Keep these explicit to avoid include-path drift across toolchains.
 
 # --- Executable ---
 add_executable(VoxelWorld ${SOURCES})
-target_link_options(VoxelWorld PRIVATE -mconsole)
+target_include_directories(VoxelWorld PRIVATE
+    "${CMAKE_SOURCE_DIR}/headers"
+    "${CMAKE_SOURCE_DIR}/dependencies/glm"
+    "${CMAKE_SOURCE_DIR}/dependencies/stb"
+    "${CMAKE_SOURCE_DIR}/dependencies/json/single_include"
+)
+if(MINGW)
+    target_link_options(VoxelWorld PRIVATE -mconsole)
+endif()
 
 # --- GLEW STATIC ---
-target_compile_definitions(VoxelWorld PRIVATE GLEW_STATIC)
+if(TARGET libglew_static)
+    target_compile_definitions(VoxelWorld PRIVATE GLEW_STATIC)
+endif()
 
-# --- Link libraries (MinGW order) ---
+# --- Link libraries ---
+# SDL_MAIN_HANDLED is defined in main.cpp, so do not link SDL2main.
+set(SDL2_LIBS SDL2::SDL2)
+set(GLEW_LIB GLEW::GLEW)
+if(TARGET libglew_static)
+    set(GLEW_LIB libglew_static)
+elseif(TARGET libglew_shared)
+    set(GLEW_LIB libglew_shared)
+endif()
+
 target_link_libraries(VoxelWorld
-    "${CMAKE_SOURCE_DIR}/dependencies/lib/libSDL2.a"
-    "${CMAKE_SOURCE_DIR}/dependencies/lib/libglew32.a"
-    ${OPENGL_LIBRARIES}
-    setupapi
-    winmm
-    imm32
-    version
-    cfgmgr32
-    ole32
-    oleaut32
-    uuid
+    ${SDL2_LIBS}
+    ${GLEW_LIB}
+    OpenGL::GL
 )
+
+if(WIN32)
+    target_link_libraries(VoxelWorld
+        setupapi
+        winmm
+        imm32
+        version
+        cfgmgr32
+        ole32
+        oleaut32
+        uuid
+    )
+endif()
 
 # --- Compiler options ---
 target_compile_options(VoxelWorld PRIVATE

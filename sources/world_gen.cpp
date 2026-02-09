@@ -1,4 +1,5 @@
 #include "world_gen.h"
+#include <filesystem>
 
 
 
@@ -261,6 +262,12 @@ World::World(int a, const std::string& path) {
     WorldFilePath = path;
     RENDER_DIST = a;
     std::cout << "Opening world files..." << std::endl;
+    std::error_code ec;
+    std::filesystem::create_directories(WorldFilePath, ec);
+    if (ec) {
+        std::cerr << "Failed to create world directory: " << WorldFilePath << std::endl;
+        std::exit(1);
+    }
     // Ensure world.dat exists
     std::ifstream check(WorldFilePath + "/world.dat", std::ios::binary);
     if (!check.is_open()) {
