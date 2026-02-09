@@ -102,13 +102,6 @@ void DebugUI::DrawPlayerWindow(DebugStats& stats) {
     ImGui::Text("Yaw: %.1f   Pitch: %.1f", stats.yaw, stats.pitch);
     ImGui::Text("FOV: %.1f", stats.fov);
     ImGui::Text("On Ground: %s", stats.onGround ? "yes" : "no");
-    ImGui::Separator();
-    ImGui::Text("Collisions");
-    ImGui::Text("  Body: %s  Head: %s  Feet: %s  Water: %s",
-                stats.bodyCollision ? "Y" : "N",
-                stats.headCollision ? "Y" : "N",
-                stats.feetCollision ? "Y" : "N",
-                stats.inWater ? "Y" : "N");
     ImGui::End();
 }
 
