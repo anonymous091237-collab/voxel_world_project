@@ -11,6 +11,10 @@
 #include "physics.h"
 #include "render_graph.h"
 #include "shader.h"
+#include "input_manager.h"
+#include "ui_layer.h"
+#include "gameplay_layer.h"
+
 // forward declarations
 typedef unsigned int GLuint;
 
@@ -21,10 +25,25 @@ class App
     bool runGame();
     void exitGame();
 
+    // --- Public action methods (called by GameplayLayer) ---
+    void RequestQuit()      { quit = true; }
+    void TogglePause();
+    void TryBreakBlock();
+    void TryPlaceTree();
+    void ToggleWireframe()  { isTextureVisible = !isTextureVisible; }
+    void ToggleAO();
+    void ToggleZoom();
+    void ToggleFullscreen();
+    void DebugBoostUp();
+    void DebugBoostForward();
+    void ProcessMouseLook(float xrel, float yrel);
+
+    Player& GetPlayer() { return *player; }
+    InputManager& GetInputManager() { return inputManager; }
+
   private:
     bool CreateShaders();
     void BuildRenderGraph();
-    void handleEvent();
     void DrawText(const std::string &text, glm::ivec2 position, const std::string &color, float scale = 1.0f);
     void UpdateChunkMeshes();
     void DrawWorldSolid();
@@ -39,7 +58,6 @@ class App
     // current player position
     glm::vec3 *pos = nullptr;
     float TICK;
-    // Constructors
 
     std::unique_ptr<Crosshair> crosshair;
     std::unique_ptr<BlockOutline> outline;
@@ -65,8 +83,6 @@ class App
 
     int meshUpdatesThisFrame = 0;
 
-    SDL_Event e;
-
     GLuint taaShader;
     GLuint shaderProgram;
     GLuint outlineShader;
@@ -81,4 +97,9 @@ class App
 
     RenderGraph renderGraph;
     DebugUI debugUI;
+
+    // --- Event system ---
+    InputManager inputManager;
+    std::unique_ptr<UILayer>       uiLayer;
+    std::unique_ptr<GameplayLayer> gameplayLayer;
 };

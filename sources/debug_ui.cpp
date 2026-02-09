@@ -24,8 +24,7 @@ void DebugUI::Shutdown() {
 }
 
 void DebugUI::ProcessEvent(const SDL_Event& event) {
-    if (SDL_GetRelativeMouseMode())
-        return;
+    // InputManager only calls this when focus == UI, so no guard needed
     ImGui_ImplSDL2_ProcessEvent(&event);
 }
 
@@ -58,14 +57,10 @@ void DebugUI::Render(DebugStats& stats) {
 }
 
 bool DebugUI::WantsCaptureMouse() const {
-    if (SDL_GetRelativeMouseMode())
-        return false;
     return ImGui::GetIO().WantCaptureMouse;
 }
 
 bool DebugUI::WantsCaptureKeyboard() const {
-    if (SDL_GetRelativeMouseMode())
-        return false;
     return ImGui::GetIO().WantCaptureKeyboard;
 }
 

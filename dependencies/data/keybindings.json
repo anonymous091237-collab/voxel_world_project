@@ -1,0 +1,19 @@
+{
+  "BreakBlock": "Mouse1",
+  "DebugBoostForward": "H",
+  "DebugBoostUp": "J",
+  "Jump": "Space",
+  "MoveBackward": "S",
+  "MoveForward": "W",
+  "MoveLeft": "A",
+  "MoveRight": "D",
+  "PlaceBlock": "Mouse3",
+  "PlaceTree": "T",
+  "Sneak": "LShift",
+  "Sprint": "LCtrl",
+  "ToggleAO": "O",
+  "ToggleFullscreen": "F11",
+  "TogglePause": "Escape",
+  "ToggleWireframe": "B",
+  "ToggleZoom": "C"
+}

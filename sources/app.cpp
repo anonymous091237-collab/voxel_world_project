@@ -125,6 +125,13 @@ bool App::gameInit()
 
     debugUI.Init(window, context);
 
+    // --- Event system setup ---
+    inputManager.Init();
+    uiLayer       = std::make_unique<UILayer>(debugUI);
+    gameplayLayer = std::make_unique<GameplayLayer>(*this);
+    inputManager.SetUILayer(uiLayer.get());
+    inputManager.SetGameplayLayer(gameplayLayer.get());
+
     BuildRenderGraph();
 
     return true;
@@ -148,11 +155,10 @@ bool App::runGame()
         //----------
         // EVENTS
         //----------
-        handleEvent();
+        inputManager.PollAndDispatch();
 
         if (paused)
         {
-            SDL_SetRelativeMouseMode(SDL_FALSE);
             SDL_GetWindowSize(window, &SCR_WIDTH, &SCR_HEIGHT);
             glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
             continue;
@@ -162,10 +168,8 @@ bool App::runGame()
         // Apply physics each tick
         while (accumulatedTime >= TICK)
         {
-            const Uint8 *currentKeyStates = SDL_GetKeyboardState(NULL);
-
             // Update player position based on input
-            player->SetPosition(currentKeyStates);
+            player->SetPosition(inputManager);
             myWorld->CheckCurrentChunk(pos->x, pos->z);
             accumulatedTime -= TICK;
         }
