@@ -77,18 +77,6 @@ static const std::unordered_map<std::string, Action>& ActionNameMap() {
     return map;
 }
 
-static const std::unordered_map<std::string, SDL_Keycode>& KeyNameMap() {
-    static const std::unordered_map<std::string, SDL_Keycode> map = {
-        {"W", SDLK_w}, {"A", SDLK_a}, {"S", SDLK_s}, {"D", SDLK_d},
-        {"Space", SDLK_SPACE}, {"LShift", SDLK_LSHIFT}, {"LCtrl", SDLK_LCTRL},
-        {"Escape", SDLK_ESCAPE}, {"B", SDLK_b}, {"O", SDLK_o}, {"T", SDLK_t},
-        {"C", SDLK_c}, {"J", SDLK_j}, {"H", SDLK_h},
-        {"F3", SDLK_F3}, {"F11", SDLK_F11},
-        {"LAlt", SDLK_LALT}, {"RAlt", SDLK_RALT},
-    };
-    return map;
-}
-
 static const std::unordered_map<Action, std::string>& ActionToNameMap() {
     static std::unordered_map<Action, std::string> map = []() {
         std::unordered_map<Action, std::string> m;
@@ -101,10 +89,8 @@ static const std::unordered_map<Action, std::string>& ActionToNameMap() {
 }
 
 static std::string KeyCodeToName(SDL_Keycode key) {
-    for (const auto& pair : KeyNameMap()) {
-        if (pair.second == key) return pair.first;
-    }
-    return std::string();
+    const char* name = SDL_GetKeyName(key);
+    return name ? std::string(name) : std::string();
 }
 
 void InputManager::LoadBindings(const std::string& path) {
@@ -137,9 +123,9 @@ void InputManager::LoadBindings(const std::string& path) {
                 continue;
             }
 
-            auto kit = KeyNameMap().find(val);
-            if (kit != KeyNameMap().end()) {
-                Bind(ait->second, kit->second);
+            SDL_Keycode code = SDL_GetKeyFromName(val.c_str());
+            if (code != SDLK_UNKNOWN) {
+                Bind(ait->second, code);
             }
         }
         std::cout << "Loaded key bindings from " << path << std::endl;
