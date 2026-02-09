@@ -6,9 +6,9 @@
 
 
 
-Crosshair::Crosshair() {
+Crosshair::Crosshair(float sizePx) {
     // Define crosshair in pixels, will be converted to NDC in shader
-    float size = 10.0f; // 10 pixels from center
+    float size = sizePx;
     float vertices[] = {
         -size,  0.0f, 0.0f,   size,  0.0f, 0.0f,  // Horizontal line
          0.0f, -size, 0.0f,   0.0f,  size, 0.0f   // Vertical line

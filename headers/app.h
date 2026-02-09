@@ -14,6 +14,7 @@
 #include "input_manager.h"
 #include "ui_layer.h"
 #include "gameplay_layer.h"
+#include "config_manager.h"
 
 // forward declarations
 typedef unsigned int GLuint;
@@ -40,6 +41,7 @@ class App
 
     Player& GetPlayer() { return *player; }
     InputManager& GetInputManager() { return inputManager; }
+    const ConfigManager& GetConfigManager() const { return configManager; }
 
   private:
     bool CreateShaders();
@@ -97,6 +99,8 @@ class App
 
     RenderGraph renderGraph;
     DebugUI debugUI;
+
+    ConfigManager configManager;
 
     // --- Event system ---
     InputManager inputManager;

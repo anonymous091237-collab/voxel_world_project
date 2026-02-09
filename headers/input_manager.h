@@ -27,6 +27,7 @@ public:
     // --- Layers (set once at init) ---
     void SetUILayer(UILayer* layer)             { m_uiLayer = layer; }
     void SetGameplayLayer(GameplayLayer* layer) { m_gameplayLayer = layer; }
+    void SetMainWindowId(Uint32 id)             { m_mainWindowId = id; }
 
     // --- Focus ---
     void SetFocus(FocusState f);
@@ -47,6 +48,8 @@ private:
     // Raw SDL key -> Action lookup
     std::unordered_map<SDL_Keycode, Action> m_keyToAction;
     std::unordered_map<uint8_t, Action>     m_mouseToAction;
+
+    Uint32 m_mainWindowId = 0;
 
     // Track pressed state for continuous queries
     bool m_actionState[static_cast<size_t>(Action::COUNT)] = {};

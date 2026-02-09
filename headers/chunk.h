@@ -23,6 +23,8 @@ void LocalPos(float x, float z, int& lx, int& lz);
 void NotChunkKey(uint64_t key, int32_t& x, int32_t& z);
 uint64_t ChunkKey(int32_t x, int32_t z);
 
+void SetWorldSeed(uint64_t seed);
+
 
 
 

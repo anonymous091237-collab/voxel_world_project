@@ -11,6 +11,12 @@
 bool App::gameInit()
 {
     std::cout << "Initializing Game" << std::endl;
+    configManager.Load();
+
+    SCR_WIDTH = configManager.Window().width;
+    SCR_HEIGHT = configManager.Window().height;
+    AmbientOcclusion = configManager.Render().ambientOcclusion;
+
     // SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 1);
     if (!LoadStruct("dependencies/data/tree.bin", &oakTree[0][0][0], 5, 7, 5))
     {
@@ -27,14 +33,21 @@ bool App::gameInit()
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
+    Uint32 windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+    if (configManager.Window().fullscreen) {
+        windowFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    }
+
     window = SDL_CreateWindow("Dirt Cube SDL2 OpenGL", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCR_WIDTH,
-                              SCR_HEIGHT, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+                              SCR_HEIGHT, windowFlags);
 
     if (!window)
     {
         std::cerr << "Failed to create window " << SDL_GetError() << std::endl;
         return false;
     }
+
+    inputManager.SetMainWindowId(SDL_GetWindowID(window));
 
     context = SDL_GL_CreateContext(window);
     glewExperimental = GL_TRUE;
@@ -49,9 +62,10 @@ bool App::gameInit()
 
     std::cout << "SDL initialize\nOpenGl Initialized" << std::endl;
 
-    if (SDL_GL_SetSwapInterval(0) != 0)
+    int vsyncInterval = configManager.Window().vsync ? 1 : 0;
+    if (SDL_GL_SetSwapInterval(vsyncInterval) != 0)
     {
-        std::cerr << "Failed to disable VSync: " << SDL_GetError() << std::endl;
+        std::cerr << "Failed to set VSync: " << SDL_GetError() << std::endl;
     }
 
     // Configure Global OpenGL State
@@ -80,16 +94,17 @@ bool App::gameInit()
     // construct objects
 
     player = std::make_unique<Player>();
+    player->eyes.FOV = configManager.Camera().fov;
+    player->eyes.MouseSensitivity = configManager.Camera().mouseSensitivity;
     pos = &player->eyes.Position;
     TICK = player->TICK;
 
-    int rd;
-    std::cout << "Please enter your render distance: \n";
-    std::cin >> rd;
+    int rd = configManager.Render().renderDistance;
+    SetWorldSeed(configManager.World().seed);
 
-    myWorld = std::make_unique<World>(rd, "dependencies/saves/myworld");
+    myWorld = std::make_unique<World>(rd, configManager.World().savePath);
     player->world_ptr = myWorld.get();
-    crosshair = std::make_unique<Crosshair>();
+    crosshair = std::make_unique<Crosshair>(configManager.Render().crosshairSize);
     outline = std::make_unique<BlockOutline>();
 
     std::cout << "All objects constructed\n";
@@ -98,7 +113,7 @@ bool App::gameInit()
 
     atlasTex = LoadTexture("dependencies/assets/text_atlas.png");
 
-    skyColor = glm::vec3(0.5f, 0.7f, 0.9f);
+    skyColor = configManager.Render().skyColor;
     glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
     glUseProgram(shaderProgram);
 
@@ -341,12 +356,16 @@ void App::BuildRenderGraph()
                 stats.wireframe        = isTextureVisible;
                 stats.ambientOcclusion = AmbientOcclusion;
 
-                debugUI.Render(stats);
+                debugUI.Render(stats, configManager);
 
-                player->eyes.FOV = stats.fov;
+                if (player->eyes.FOV != configManager.Camera().zoomFov) {
+                    player->eyes.FOV = configManager.Camera().fov;
+                }
+                player->eyes.MouseSensitivity = configManager.Camera().mouseSensitivity;
+                skyColor = configManager.Render().skyColor;
 
-                if (stats.ambientOcclusion != AmbientOcclusion) {
-                    AmbientOcclusion = stats.ambientOcclusion;
+                if (configManager.Render().ambientOcclusion != AmbientOcclusion) {
+                    AmbientOcclusion = configManager.Render().ambientOcclusion;
                     for (auto& pair : myWorld->Chunks) {
                         pair.second.dirty = true;
                     }

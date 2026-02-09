@@ -1,5 +1,7 @@
 #include "debug_ui.h"
 
+#include "config_manager.h"
+#include <cstdio>
 #include "imgui.h"
 #include "imgui_impl_opengl3.h"
 #include "imgui_impl_sdl2.h"
@@ -41,7 +43,7 @@ void DebugUI::BeginFrame() {
     ImGui::NewFrame();
 }
 
-void DebugUI::Render(DebugStats& stats) {
+void DebugUI::Render(DebugStats& stats, ConfigManager& config) {
     if (m_visible) {
         ImGui::DockSpaceOverViewport(0, ImGui::GetMainViewport(),
                                      ImGuiDockNodeFlags_PassthruCentralNode);
@@ -50,6 +52,7 @@ void DebugUI::Render(DebugStats& stats) {
         DrawPlayerWindow(stats);
         DrawWorldWindow(stats);
         DrawRenderingWindow(stats);
+        DrawConfigWindow(config);
 
         m_mouseOverUI = ImGui::IsWindowHovered(ImGuiHoveredFlags_AnyWindow) ||
                         ImGui::IsAnyItemHovered() || ImGui::IsAnyItemActive();
@@ -97,7 +100,7 @@ void DebugUI::DrawPlayerWindow(DebugStats& stats) {
     ImGui::Text("Pos:  %.1f  %.1f  %.1f", stats.posX, stats.posY, stats.posZ);
     ImGui::Text("Vel:  %.1f  %.1f  %.1f", stats.velX, stats.velY, stats.velZ);
     ImGui::Text("Yaw: %.1f   Pitch: %.1f", stats.yaw, stats.pitch);
-    ImGui::SliderFloat("FOV", &stats.fov, 10.0f, 120.0f);
+    ImGui::Text("FOV: %.1f", stats.fov);
     ImGui::Text("On Ground: %s", stats.onGround ? "yes" : "no");
     ImGui::Separator();
     ImGui::Text("Collisions");
@@ -122,5 +125,66 @@ void DebugUI::DrawRenderingWindow(DebugStats& stats) {
     ImGui::Begin("Rendering");
     ImGui::Checkbox("Wireframe", &stats.wireframe);
     ImGui::Checkbox("Ambient Occlusion", &stats.ambientOcclusion);
+    ImGui::End();
+}
+
+void DebugUI::DrawConfigWindow(ConfigManager& config) {
+    ImGui::Begin("Config");
+
+    ImGui::Text("Window");
+    int width = config.Window().width;
+    int height = config.Window().height;
+    if (ImGui::InputInt("Width", &width)) {
+        config.Window().width = width;
+    }
+    if (ImGui::InputInt("Height", &height)) {
+        config.Window().height = height;
+    }
+    ImGui::Checkbox("Fullscreen", &config.Window().fullscreen);
+    ImGui::Checkbox("VSync", &config.Window().vsync);
+    ImGui::Text("Restart required for window settings.");
+
+    ImGui::Separator();
+    ImGui::Text("Camera");
+    ImGui::SliderFloat("FOV", &config.Camera().fov, 10.0f, 120.0f);
+    ImGui::SliderFloat("Zoom FOV", &config.Camera().zoomFov, 5.0f, 60.0f);
+    ImGui::SliderFloat("Mouse Sensitivity", &config.Camera().mouseSensitivity, 0.01f, 1.0f);
+
+    ImGui::Separator();
+    ImGui::Text("Rendering");
+    ImGui::SliderInt("Render Distance", &config.Render().renderDistance, 2, 64);
+    ImGui::Checkbox("Ambient Occlusion", &config.Render().ambientOcclusion);
+    float sky[3] = { config.Render().skyColor.r, config.Render().skyColor.g, config.Render().skyColor.b };
+    if (ImGui::ColorEdit3("Sky Color", sky)) {
+        config.Render().skyColor = { sky[0], sky[1], sky[2] };
+    }
+    ImGui::SliderFloat("Crosshair Size", &config.Render().crosshairSize, 2.0f, 40.0f);
+    ImGui::Text("Restart required for render distance/crosshair size.");
+
+    ImGui::Separator();
+    ImGui::Text("World");
+    ImGui::InputScalar("Seed", ImGuiDataType_U64, &config.World().seed);
+
+    static char savePath[256] = {};
+    static bool savePathInit = false;
+    if (!savePathInit || config.World().savePath != savePath) {
+        std::snprintf(savePath, sizeof(savePath), "%s", config.World().savePath.c_str());
+        savePathInit = true;
+    }
+    if (ImGui::InputText("Save Path", savePath, sizeof(savePath))) {
+        config.World().savePath = savePath;
+    }
+    ImGui::Text("Restart required for world settings.");
+
+    ImGui::Separator();
+    if (ImGui::Button("Save Config")) {
+        config.Save();
+    }
+    ImGui::SameLine();
+    if (ImGui::Button("Reset Defaults")) {
+        config.ResetToDefaults();
+        savePathInit = false;
+    }
+
     ImGui::End();
 }

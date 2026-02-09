@@ -260,6 +260,18 @@ void InputManager::PollAndDispatch() {
             continue;
         }
 
+        // 0.5 Handle window close (main window) even when viewports are active
+        if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_CLOSE) {
+            if (m_mainWindowId != 0 && e.window.windowID == m_mainWindowId) {
+                ActionEvent ae{Action::Quit, ActionState::Pressed};
+                if (m_gameplayLayer) m_gameplayLayer->OnAction(ae);
+                continue;
+            }
+
+            if (m_uiLayer) m_uiLayer->OnRawEvent(e);
+            continue;
+        }
+
         // 1. Focus-toggle keys (Alt, F3) -- handled before anything else
         if (HandleFocusKeys(e)) continue;
 

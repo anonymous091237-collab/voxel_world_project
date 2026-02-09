@@ -1,6 +1,8 @@
 #pragma once
 #include <SDL2/SDL.h>
 
+class ConfigManager;
+
 struct DebugStats {
     // Performance
     float fps = 0.0f;
@@ -44,7 +46,7 @@ public:
     void ProcessEvent(const SDL_Event& event);
 
     void BeginFrame();
-    void Render(DebugStats& stats);
+    void Render(DebugStats& stats, ConfigManager& config);
 
     bool IsVisible() const { return m_visible; }
     void Toggle() { m_visible = !m_visible; }
@@ -61,4 +63,5 @@ private:
     void DrawPlayerWindow(DebugStats& stats);
     void DrawWorldWindow(DebugStats& stats);
     void DrawRenderingWindow(DebugStats& stats);
+    void DrawConfigWindow(ConfigManager& config);
 };

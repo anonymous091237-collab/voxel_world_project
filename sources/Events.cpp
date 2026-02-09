@@ -42,10 +42,12 @@ void App::ToggleAO() {
 }
 
 void App::ToggleZoom() {
-    if (player->eyes.FOV != 10)
-        player->eyes.FOV = 10;
+    float zoomFov = configManager.Camera().zoomFov;
+    float baseFov = configManager.Camera().fov;
+    if (player->eyes.FOV != zoomFov)
+        player->eyes.FOV = zoomFov;
     else
-        player->eyes.FOV = 90;
+        player->eyes.FOV = baseFov;
 }
 
 void App::ToggleFullscreen() {
