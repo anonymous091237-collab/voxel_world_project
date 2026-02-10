@@ -11,6 +11,12 @@
 bool App::gameInit()
 {
     std::cout << "Initializing Game" << std::endl;
+    configManager.Load();
+
+    SCR_WIDTH = configManager.Window().width;
+    SCR_HEIGHT = configManager.Window().height;
+    AmbientOcclusion = configManager.Render().ambientOcclusion;
+
     // SDL_GL_SetAttribute(SDL_GL_MULTISAMPLESAMPLES, 1);
     if (!LoadStruct("dependencies/data/tree.bin", &oakTree[0][0][0], 5, 7, 5))
     {
@@ -27,14 +33,21 @@ bool App::gameInit()
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_MINOR_VERSION, 3);
     SDL_GL_SetAttribute(SDL_GL_CONTEXT_PROFILE_MASK, SDL_GL_CONTEXT_PROFILE_CORE);
 
+    Uint32 windowFlags = SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE;
+    if (configManager.Window().fullscreen) {
+        windowFlags |= SDL_WINDOW_FULLSCREEN_DESKTOP;
+    }
+
     window = SDL_CreateWindow("Dirt Cube SDL2 OpenGL", SDL_WINDOWPOS_CENTERED, SDL_WINDOWPOS_CENTERED, SCR_WIDTH,
-                              SCR_HEIGHT, SDL_WINDOW_OPENGL | SDL_WINDOW_RESIZABLE);
+                              SCR_HEIGHT, windowFlags);
 
     if (!window)
     {
         std::cerr << "Failed to create window " << SDL_GetError() << std::endl;
         return false;
     }
+
+    inputManager.SetMainWindowId(SDL_GetWindowID(window));
 
     context = SDL_GL_CreateContext(window);
     glewExperimental = GL_TRUE;
@@ -49,9 +62,10 @@ bool App::gameInit()
 
     std::cout << "SDL initialize\nOpenGl Initialized" << std::endl;
 
-    if (SDL_GL_SetSwapInterval(0) != 0)
+    int vsyncInterval = configManager.Window().vsync ? 1 : 0;
+    if (SDL_GL_SetSwapInterval(vsyncInterval) != 0)
     {
-        std::cerr << "Failed to disable VSync: " << SDL_GetError() << std::endl;
+        std::cerr << "Failed to set VSync: " << SDL_GetError() << std::endl;
     }
 
     // Configure Global OpenGL State
@@ -80,16 +94,17 @@ bool App::gameInit()
     // construct objects
 
     player = std::make_unique<Player>();
+    player->eyes.FOV = configManager.Camera().fov;
+    player->eyes.MouseSensitivity = configManager.Camera().mouseSensitivity;
     pos = &player->eyes.Position;
     TICK = player->TICK;
 
-    int rd;
-    std::cout << "Please enter your render distance: \n";
-    std::cin >> rd;
+    int rd = configManager.Render().renderDistance;
+    SetWorldSeed(configManager.World().seed);
 
-    myWorld = std::make_unique<World>(rd, "dependencies/saves/myworld");
+    myWorld = std::make_unique<World>(rd, configManager.World().savePath);
     player->world_ptr = myWorld.get();
-    crosshair = std::make_unique<Crosshair>();
+    crosshair = std::make_unique<Crosshair>(configManager.Render().crosshairSize);
     outline = std::make_unique<BlockOutline>();
 
     std::cout << "All objects constructed\n";
@@ -98,7 +113,7 @@ bool App::gameInit()
 
     atlasTex = LoadTexture("dependencies/assets/text_atlas.png");
 
-    skyColor = glm::vec3(0.5f, 0.7f, 0.9f);
+    skyColor = configManager.Render().skyColor;
     glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
     glUseProgram(shaderProgram);
 
@@ -123,6 +138,17 @@ bool App::gameInit()
     SDL_SetRelativeMouseMode(SDL_TRUE);
     lastFrame = SDL_GetTicks() * 0.001f;
 
+    debugUI.Init(window, context);
+
+    // --- Event system setup ---
+    inputManager.Init();
+    uiLayer       = std::make_unique<UILayer>(debugUI);
+    gameplayLayer = std::make_unique<GameplayLayer>(*this);
+    inputManager.SetUILayer(uiLayer.get());
+    inputManager.SetGameplayLayer(gameplayLayer.get());
+
+    BuildRenderGraph();
+
     return true;
 }
 
@@ -144,11 +170,10 @@ bool App::runGame()
         //----------
         // EVENTS
         //----------
-        handleEvent();
+        inputManager.PollAndDispatch();
 
         if (paused)
         {
-            SDL_SetRelativeMouseMode(SDL_FALSE);
             SDL_GetWindowSize(window, &SCR_WIDTH, &SCR_HEIGHT);
             glViewport(0, 0, SCR_WIDTH, SCR_HEIGHT);
             continue;
@@ -158,10 +183,8 @@ bool App::runGame()
         // Apply physics each tick
         while (accumulatedTime >= TICK)
         {
-            const Uint8 *currentKeyStates = SDL_GetKeyboardState(NULL);
-
             // Update player position based on input
-            player->SetPosition(currentKeyStates);
+            player->SetPosition(inputManager);
             myWorld->UpdateWorld({pos->x, pos->z});
             accumulatedTime -= TICK;
         }
@@ -169,42 +192,27 @@ bool App::runGame()
         // Smoothout the movement to match the individuals framerates
         float alpha = glm::clamp(accumulatedTime / TICK, 0.0f, 1.0f);
         *pos = glm::mix(player->PreviousTickPosition, player->CurrentTickPosition, alpha);
-        //Clear the screen
-        glClearColor(0.5f, 0.7f, 0.9f, 1.0f); // sky color
-        glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
-        glUseProgram(shaderProgram);
 
-        // Matrices
-        glm::mat4 projection = glm::perspective(glm::radians(player->eyes.FOV), (float)SCR_WIDTH / (float)SCR_HEIGHT,
-                                                0.2f, (float)myWorld->RENDER_DIST * 16);
-
-
-        glUniform3fv(glGetUniformLocation(shaderProgram, "uCameraPos"), 1, glm::value_ptr(*pos));
-
-        glm::mat4 view = glm::lookAt(*pos, *pos + player->eyes.Front, player->eyes.Up);
-
-        // Update Frustum with the *Physical* position (optional, but cleaner for culling)
-        player->eyes.UpdateFrustum(projection);
-
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"), 1, GL_FALSE, glm::value_ptr(view));
-        glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"), 1, GL_FALSE, glm::value_ptr(projection));
-
-
-
-        // Render the world
-        DrawBlocks();
+        // Update mesh data (chunk gen / remesh) before rendering
+        UpdateChunkMeshes();
 
         player->eyes.BlockFacing(*myWorld);
 
-        if (player->eyes.isFacingBlock) {
-            outline->Draw(outlineShader, player->eyes.facingBlockPos, view, projection);
-        }
-        crosshair->Draw(crosshairShader, SCR_WIDTH, SCR_HEIGHT);
+        // Build per-frame context
+        FrameContext fctx{};
+        fctx.view         = glm::lookAt(*pos, *pos + player->eyes.Front, player->eyes.Up);
+        fctx.projection   = glm::perspective(glm::radians(player->eyes.FOV),
+                                              (float)SCR_WIDTH / (float)SCR_HEIGHT,
+                                              0.2f, (float)myWorld->RENDER_DIST * 16);
+        fctx.cameraPos    = *pos;
+        fctx.skyColor     = skyColor;
+        fctx.screenWidth  = SCR_WIDTH;
+        fctx.screenHeight = SCR_HEIGHT;
+        fctx.deltaTime    = deltaTime;
 
-        // Draw debug UI
-        DrawText("X :" + std::to_string((int)floor(pos->x)) + "\nY :" + std::to_string((int)floor(pos->y)) +
-                     "\nZ :" + std::to_string((int)floor(pos->z)),
-                 {20, 20}, "#000000");
+        player->eyes.UpdateFrustum(fctx.projection);
+
+        renderGraph.Execute(fctx);
 
         SDL_GL_SwapWindow(window);
     }
@@ -212,6 +220,163 @@ bool App::runGame()
 }
 
 
+
+
+void App::BuildRenderGraph()
+{
+    renderGraph.Clear();
+
+    // --- 1. Clear ---
+    renderGraph.AddPass({"Clear", true, {},
+        [this](const FrameContext &ctx) {
+            glClearColor(ctx.skyColor.r, ctx.skyColor.g, ctx.skyColor.b, 1.0f);
+            glClear(GL_COLOR_BUFFER_BIT | GL_DEPTH_BUFFER_BIT);
+        }});
+
+    // --- 2. Opaque world (solid chunks) ---
+    {
+        PassState s;
+        s.depthTest  = true;
+        s.depthWrite = true;
+        s.blend      = false;
+        s.cullFace   = true;
+
+        renderGraph.AddPass({"Opaque World", true, s,
+            [this](const FrameContext &ctx) {
+                glPolygonMode(GL_FRONT_AND_BACK, isTextureVisible ? GL_LINE : GL_FILL);
+                glUseProgram(shaderProgram);
+                glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "view"),
+                                   1, GL_FALSE, &ctx.view[0][0]);
+                glUniformMatrix4fv(glGetUniformLocation(shaderProgram, "projection"),
+                                   1, GL_FALSE, &ctx.projection[0][0]);
+                glUniform3fv(glGetUniformLocation(shaderProgram, "uCameraPos"),
+                             1, &ctx.cameraPos[0]);
+
+                glActiveTexture(GL_TEXTURE0);
+                glBindTexture(GL_TEXTURE_2D_ARRAY, TextureArray);
+
+                DrawWorldSolid();
+            }});
+    }
+
+    // --- 3. Transparent world (water) ---
+    {
+        PassState s;
+        s.depthTest  = true;
+        s.depthWrite = false;
+        s.blend      = true;
+        s.blendSrc   = GL_SRC_ALPHA;
+        s.blendDst   = GL_ONE_MINUS_SRC_ALPHA;
+        s.cullFace   = true;
+
+        renderGraph.AddPass({"Water", true, s,
+            [this](const FrameContext &ctx) {
+                glPolygonMode(GL_FRONT_AND_BACK, isTextureVisible ? GL_LINE : GL_FILL);
+                DrawWorldWater();
+            }});
+    }
+
+    // --- 4. Block outline ---
+    {
+        PassState s;
+        s.depthTest  = true;
+        s.depthWrite = true;
+        s.blend      = false;
+        s.cullFace   = false;
+        s.lineWidth  = 2.0f;
+
+        renderGraph.AddPass({"Block Outline", true, s,
+            [this](const FrameContext &ctx) {
+                if (!player->eyes.isFacingBlock)
+                    return;
+                outline->Draw(outlineShader,
+                              player->eyes.facingBlockPos,
+                              ctx.view, ctx.projection);
+            }});
+    }
+
+    // --- 5. Crosshair (screen-space overlay) ---
+    {
+        PassState s;
+        s.depthTest  = false;
+        s.depthWrite = false;
+        s.blend      = true;
+        s.blendSrc   = GL_ONE_MINUS_DST_COLOR;
+        s.blendDst   = GL_ZERO;
+        s.cullFace   = false;
+
+        renderGraph.AddPass({"Crosshair", true, s,
+            [this](const FrameContext &ctx) {
+                crosshair->Draw(crosshairShader,
+                                ctx.screenWidth, ctx.screenHeight);
+            }});
+    }
+
+    // --- 6. Debug UI (ImGui) ---
+    {
+        PassState s;
+        s.depthTest  = false;
+        s.depthWrite = false;
+        s.blend      = true;
+        s.cullFace   = false;
+
+        renderGraph.AddPass({"Debug UI", true, s,
+            [this](const FrameContext &ctx) {
+                debugUI.BeginFrame();
+
+                DebugStats stats{};
+                // Performance
+                stats.fps         = (ctx.deltaTime > 0.0f) ? (1.0f / ctx.deltaTime) : 0.0f;
+                stats.frameTimeMs = ctx.deltaTime * 1000.0f;
+                stats.deltaTime   = ctx.deltaTime;
+                // Player / Camera
+                stats.posX = pos->x;
+                stats.posY = pos->y;
+                stats.posZ = pos->z;
+                stats.yaw  = player->eyes.Yaw;
+                stats.pitch = player->eyes.Pitch;
+                stats.fov  = player->eyes.FOV;
+                stats.velX = player->velocity.x;
+                stats.velY = player->velocity.y;
+                stats.velZ = player->velocity.z;
+                stats.onGround = player->onGround;
+                // World
+                stats.renderDistance       = myWorld->RENDER_DIST;
+                stats.loadedChunks         = static_cast<int>(myWorld->Chunks.size());
+                stats.dirtyChunks          = 0;
+                for (auto& [k, c] : myWorld->Chunks)
+                    if (c.dirty) stats.dirtyChunks++;
+                stats.meshUpdatesThisFrame = meshUpdatesThisFrame;
+                // Physics
+                stats.bodyCollision  = player->bodyCollision;
+                stats.headCollision  = player->HeadCollision;
+                stats.feetCollision  = player->FeetCollision;
+                stats.inWater        = player->inWAter;
+                // Rendering
+                stats.wireframe        = isTextureVisible;
+                stats.ambientOcclusion = AmbientOcclusion;
+
+                debugUI.Render(stats, configManager);
+
+                if (player->eyes.FOV != configManager.Camera().zoomFov) {
+                    player->eyes.FOV = configManager.Camera().fov;
+                }
+                player->eyes.MouseSensitivity = configManager.Camera().mouseSensitivity;
+                skyColor = configManager.Render().skyColor;
+
+                if (configManager.Render().ambientOcclusion != AmbientOcclusion) {
+                    AmbientOcclusion = configManager.Render().ambientOcclusion;
+                    for (auto& pair : myWorld->Chunks) {
+                        pair.second.dirty = true;
+                    }
+                }
+
+                if (stats.wireframe != isTextureVisible) {
+                    isTextureVisible = stats.wireframe;
+                }
+            }});
+    }
+}
 
 
 bool App::CreateShaders()
@@ -239,5 +404,6 @@ bool App::CreateShaders()
 void App::exitGame()
 {
     pos = nullptr;
+    debugUI.Shutdown();
     SDL_Quit();
 }

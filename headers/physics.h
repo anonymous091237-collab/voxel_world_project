@@ -2,18 +2,9 @@
 #include "camera.h"
 #include <iostream>
 
-
+class InputManager; // forward declaration
 
 uint8_t GetBlock(World& world, glm::vec3 blockPos);
-enum {
-    SPACE_key = 44,
-    W_key = 26,
-    A_key = 4,
-    S_key = 22,
-    D_key = 7,
-    LSHIFT_key = 225,
-    LCTRL_key = 224
-};
 // Anything and everything related to the player experience
 class Player {
 public:
@@ -82,7 +73,7 @@ public:
     //void addVelocity(glm::vec3 direction, float speed);
     
 
-    void SetPosition(const uint8_t* currentKeyStates);
+    void SetPosition(const InputManager& inputManager);
 
     void updateCollisionPoints();
 

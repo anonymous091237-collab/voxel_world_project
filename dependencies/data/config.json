@@ -1,0 +1,27 @@
+{
+    "camera": {
+        "fov": 90.0,
+        "mouse_sensitivity": 0.10000000149011612,
+        "zoom_fov": 10.0
+    },
+    "rendering": {
+        "ambient_occlusion": true,
+        "crosshair_size": 10.0,
+        "render_distance": 16,
+        "sky_color": [
+            0.5529412031173706,
+            0.7019608020782471,
+            0.9019607901573181
+        ]
+    },
+    "window": {
+        "fullscreen": false,
+        "height": 800,
+        "vsync": false,
+        "width": 1000
+    },
+    "world": {
+        "save_path": "dependencies/saves/myworld",
+        "seed": 4455616236
+    }
+}

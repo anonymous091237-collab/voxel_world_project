@@ -1,3 +1,5 @@
+#include <cstdint>
+
 constexpr  float specialFunc[1000] ={
     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
     0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 0.0, 
@@ -50,8 +52,11 @@ constexpr  float specialFunc[1000] ={
     0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 0.999, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 
     1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0, 1.0,1.0 
 };
+static uint64_t g_worldSeed = 4455616236ULL;
 
-
+void SetWorldSeed(uint64_t seed) {
+    g_worldSeed = seed;
+}
 #include "chunk.h"
 #include "noise.h"
 #include <fstream>
@@ -168,7 +173,7 @@ void PlaceTreeC(World &w,
 
 void Chunk::GenerateChunkData(World& w,const uint8_t Tree[5][7][5]) {
 
-    PerlinNoise perlin(4455616236);
+    PerlinNoise perlin(g_worldSeed);
 
     const int waterLevel = 73;
     for (int z = 0; z < 16; z++) {

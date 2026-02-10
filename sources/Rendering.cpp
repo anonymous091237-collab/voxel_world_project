@@ -16,17 +16,12 @@ void App::DrawText(const std::string& text, glm::ivec2 position,const std::strin
 
 
 
-int App::DrawBlocks() {
-
-
-
+void App::UpdateChunkMeshes() {
     int MaxUpdates = 3;
     int i = 0;
 
-    int nbtriangles = 0;
+    meshUpdatesThisFrame = 0;
 
-
-    
     for (auto& pair : myWorld->Chunks) {
         Chunk &chunk = pair.second;
         //LOD = ComputeLOD(*pos,chunk.cx,chunk.cz);
@@ -35,6 +30,7 @@ int App::DrawBlocks() {
             if((chunk.dirty && chunk.data)) {
 
                 i++;
+                meshUpdatesThisFrame++;
                 //chunk.currentLOD = LOD;
                 chunk.UpdateMeshWithAO(myWorld->Chunks, *pos);
                 chunk.dirty = false;
@@ -49,14 +45,19 @@ int App::DrawBlocks() {
             }
         }
     }
+}
 
+void App::DrawWorldSolid() {
+    for (auto& pair : myWorld->Chunks) {
+        pair.second.DrawChunk();
+    }
+    glBindVertexArray(0);
+}
 
-
-
-
-    myWorld->DrawChunks();
-
-
-    return nbtriangles;
+void App::DrawWorldWater() {
+    for (auto& pair : myWorld->Chunks) {
+        pair.second.DrawWater();
+    }
+    glBindVertexArray(0);
 }
 

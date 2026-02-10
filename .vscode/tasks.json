@@ -1,7 +1,6 @@
 {
   "version": "2.0.0",
   "tasks": [
-
     {
       "label": "compile current file",
       "type": "shell",
@@ -45,12 +44,17 @@
     },
 
     {
+      "label": "CMake Build Debug",
+      "type": "shell",
+      "command": "cmake",
+      "args": ["--build", "build", "--config", "Debug"],
+      "problemMatcher": ["$msCompile"]
+    },
+
+    {
       "label": "Build Project",
       "dependsOrder": "sequence",
-      "dependsOn": [
-        "compile current file",
-        "link all"
-      ],
+      "dependsOn": ["compile current file", "link all"],
       "group": {
         "kind": "build",
         "isDefault": true

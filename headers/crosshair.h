@@ -4,9 +4,7 @@
 #include <string>
 class Crosshair {
 public:
-
-
-    Crosshair();
+    explicit Crosshair(float sizePx = 10.0f);
     void Draw(GLuint shaderProgram, int screenWidth, int screenHeight);
     ~Crosshair();
 

@@ -1,5 +1,6 @@
 #include "physics.h"
 #include "world_gen.h"
+#include "input_manager.h"
 #include <cmath>
 #include <algorithm>
 #include "json.hpp"
@@ -184,16 +185,16 @@ bool Player::checkHorizontalCollision() {
 
 
 
-void Player::SetPosition(const uint8_t* currentKeyStates) {
+void Player::SetPosition(const InputManager& inputManager) {
 
     glm::vec3 moveDir(0.0f);
     glm::vec3 forward = glm::normalize(glm::vec3(eyes.Front.x, 0.0f, eyes.Front.z));
     glm::vec3 right = glm::normalize(glm::vec3(eyes.Right.x, 0.0f, eyes.Right.z));
 
-    if (currentKeyStates[W_key]) moveDir += forward;
-    if (currentKeyStates[S_key]) moveDir -= forward;
-    if (currentKeyStates[A_key]) moveDir -= right;
-    if (currentKeyStates[D_key]) moveDir += right;
+    if (inputManager.IsActionHeld(Action::MoveForward))  moveDir += forward;
+    if (inputManager.IsActionHeld(Action::MoveBackward)) moveDir -= forward;
+    if (inputManager.IsActionHeld(Action::MoveLeft))     moveDir -= right;
+    if (inputManager.IsActionHeld(Action::MoveRight))    moveDir += right;
 
 
     if (glm::length(moveDir) > 0) moveDir = glm::normalize(moveDir);
@@ -223,7 +224,7 @@ void Player::SetPosition(const uint8_t* currentKeyStates) {
         velocity.y -= GRAVITY * TICK;
 
     // Jump (edge-triggered recommended)
-    if (onGround && currentKeyStates[SPACE_key] && !checkHeadCollision())
+    if (onGround && inputManager.IsActionHeld(Action::Jump) && !checkHeadCollision())
         velocity.y = jumpStrength;
 
     // Terminal velocity clamp

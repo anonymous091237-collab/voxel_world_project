@@ -21,3 +21,4 @@ dependencies/saves/myworld/
 *.o
 *.pdb
 *.log
+imgui.ini

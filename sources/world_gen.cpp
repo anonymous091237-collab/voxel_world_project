@@ -117,7 +117,6 @@ World::~World() {
 
 
 World::World(int a, const std::string& path) {
-
     FolderPath = path;
     RENDER_DIST = a;
     LoadWorld();
