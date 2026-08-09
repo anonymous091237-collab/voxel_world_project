@@ -2,10 +2,13 @@
 /build/
 /bin/
 /out/
-
+.gitignore
 # Ignore SDL, OpenGL, GLEW, GLM libraries
+.vscode
+dependencies
 dependencies/lib/
 dependencies/include/
+!dependencies/saves/myworld
 
 # Ignore saved worlds
 dependencies/saves/myworld/
@@ -15,6 +18,8 @@ dependencies/saves/myworld/
 *.dll
 *.lib
 *.a
+*.dat
+*.idx
 
 # Ignore temporary files
 *.obj

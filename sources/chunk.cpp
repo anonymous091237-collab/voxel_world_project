@@ -121,47 +121,50 @@ bool  LoadStruct(const std::string& path, uint8_t* blocks, int WIDTH, int HEIGHT
 
 
 
-void PlaceTreeC(World &w,
-                const uint8_t tree[5][7][5],
-                int worldX, int worldY, int worldZ
+void PlaceTreeC(
+    World& w,
+    const uint8_t tree[5][7][5],
+    int worldX,
+    int worldY,
+    int worldZ
 ) {
-
     for (int x = 0; x < 5; x++) {
         for (int y = 0; y < 7; y++) {
             for (int z = 0; z < 5; z++) {
+
                 uint8_t block = tree[x][y][z];
 
-                if (block == AIR) continue;
+                if (block == AIR)
+                    continue;
 
                 int wx = worldX + x - 2;
                 int wy = worldY + y;
                 int wz = worldZ + z - 2;
 
-                // Skip out-of-world heights
-                if (wy < 0 || wy >= CHUNK_HEIGHT) continue;
+                if (wy < 0 || wy >= CHUNK_HEIGHT)
+                    continue;
 
-                // Determine which chunk this voxel belongs to
                 int cx, cz;
                 ChunkPos(wx, wz, cx, cz);
+
                 uint64_t key = ChunkKey(cx, cz);
-                Chunk *chunk;
+
                 auto it = w.Chunks.find(key);
+
                 if (it == w.Chunks.end()) {
-                    w.CreateChunk(cx,cz);
-                } else {
-                chunk = &it->second;
+                    w.CreateChunk(cx, cz);
+                    it = w.Chunks.find(key);
                 }
 
+                Chunk* chunk = &it->second;
 
-
-                // Calculate safe local coordinates within the chunk
                 int lx = wx - cx * CHUNK_WIDTH;
                 int lz = wz - cz * CHUNK_DEPTH;
 
-                // Extra safety check (should never trigger if ChunkPos is correct)
-                if (lx < 0 || lx >= CHUNK_WIDTH || lz < 0 || lz >= CHUNK_DEPTH) continue;
+                if (lx < 0 || lx >= CHUNK_WIDTH ||
+                    lz < 0 || lz >= CHUNK_DEPTH)
+                    continue;
 
-                // Place the block
                 chunk->blocks[lx][wy][lz] = block;
                 chunk->dirty = true;
             }
