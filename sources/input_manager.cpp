@@ -1,42 +1,45 @@
 #include "input_manager.h"
-#include "ui_layer.h"
-#include "gameplay_layer.h"
-#include "imgui.h"
+
+#include <algorithm>
 #include <fstream>
 #include <iostream>
-#include <algorithm>
+
+#include "gameplay_layer.h"
+#include "imgui.h"
 #include "json.hpp"
+#include "ui_layer.h"
+
 
 using json = nlohmann::json;
 
 void InputManager::Init() {
     SetupDefaultBindings();
     // Try loading user overrides
-    LoadBindings("dependencies/data/keybindings.json");
+    LoadBindings("data/keybindings.json");
 }
 
 void InputManager::SetupDefaultBindings() {
     // Movement
-    Bind(Action::MoveForward,  SDLK_w);
+    Bind(Action::MoveForward, SDLK_w);
     Bind(Action::MoveBackward, SDLK_s);
-    Bind(Action::MoveLeft,     SDLK_a);
-    Bind(Action::MoveRight,    SDLK_d);
-    Bind(Action::Jump,         SDLK_SPACE);
-    Bind(Action::Sneak,        SDLK_LSHIFT);
-    Bind(Action::Sprint,       SDLK_LCTRL);
+    Bind(Action::MoveLeft, SDLK_a);
+    Bind(Action::MoveRight, SDLK_d);
+    Bind(Action::Jump, SDLK_SPACE);
+    Bind(Action::Sneak, SDLK_LSHIFT);
+    Bind(Action::Sprint, SDLK_LCTRL);
 
     // Toggles
-    Bind(Action::TogglePause,      SDLK_ESCAPE);
-    Bind(Action::ToggleWireframe,  SDLK_b);
-    Bind(Action::ToggleAO,         SDLK_o);
+    Bind(Action::TogglePause, SDLK_ESCAPE);
+    Bind(Action::ToggleWireframe, SDLK_b);
+    Bind(Action::ToggleAO, SDLK_o);
     Bind(Action::ToggleFullscreen, SDLK_F11);
-    Bind(Action::ToggleZoom,       SDLK_c);
+    Bind(Action::ToggleZoom, SDLK_c);
 
     // Block interaction
     Bind(Action::PlaceTree, SDLK_t);
 
     // Debug
-    Bind(Action::DebugBoostUp,      SDLK_j);
+    Bind(Action::DebugBoostUp, SDLK_j);
     Bind(Action::DebugBoostForward, SDLK_h);
 
     // Mouse
@@ -55,22 +58,22 @@ void InputManager::BindMouse(Action action, uint8_t button) {
 // --- JSON key name helpers ---
 
 static const std::unordered_map<std::string, Action> kActionNameMap = {
-    {"MoveForward",       Action::MoveForward},
-    {"MoveBackward",      Action::MoveBackward},
-    {"MoveLeft",          Action::MoveLeft},
-    {"MoveRight",         Action::MoveRight},
-    {"Jump",              Action::Jump},
-    {"Sneak",             Action::Sneak},
-    {"Sprint",            Action::Sprint},
-    {"BreakBlock",        Action::BreakBlock},
-    {"PlaceBlock",        Action::PlaceBlock},
-    {"PlaceTree",         Action::PlaceTree},
-    {"TogglePause",       Action::TogglePause},
-    {"ToggleWireframe",   Action::ToggleWireframe},
-    {"ToggleAO",          Action::ToggleAO},
-    {"ToggleFullscreen",  Action::ToggleFullscreen},
-    {"ToggleZoom",        Action::ToggleZoom},
-    {"DebugBoostUp",      Action::DebugBoostUp},
+    {"MoveForward", Action::MoveForward},
+    {"MoveBackward", Action::MoveBackward},
+    {"MoveLeft", Action::MoveLeft},
+    {"MoveRight", Action::MoveRight},
+    {"Jump", Action::Jump},
+    {"Sneak", Action::Sneak},
+    {"Sprint", Action::Sprint},
+    {"BreakBlock", Action::BreakBlock},
+    {"PlaceBlock", Action::PlaceBlock},
+    {"PlaceTree", Action::PlaceTree},
+    {"TogglePause", Action::TogglePause},
+    {"ToggleWireframe", Action::ToggleWireframe},
+    {"ToggleAO", Action::ToggleAO},
+    {"ToggleFullscreen", Action::ToggleFullscreen},
+    {"ToggleZoom", Action::ToggleZoom},
+    {"DebugBoostUp", Action::DebugBoostUp},
     {"DebugBoostForward", Action::DebugBoostForward},
 };
 
@@ -91,7 +94,8 @@ void InputManager::LoadBindings(const std::string& path) {
     std::ifstream file(path);
     if (!file.is_open()) {
         SaveBindings(path);
-        std::cout << "Keybindings not found, wrote defaults to " << path << std::endl;
+        std::cout << "Keybindings not found, wrote defaults to " << path
+                  << std::endl;
         return;
     }
 
@@ -140,17 +144,17 @@ void InputManager::SaveBindings(const std::string& path) {
         for (const auto& mousePair : m_mouseToAction) {
             if (mousePair.second == action) {
                 switch (mousePair.first) {
-                case SDL_BUTTON_LEFT:
-                    binding = "Mouse1";
-                    break;
-                case SDL_BUTTON_MIDDLE:
-                    binding = "Mouse2";
-                    break;
-                case SDL_BUTTON_RIGHT:
-                    binding = "Mouse3";
-                    break;
-                default:
-                    break;
+                    case SDL_BUTTON_LEFT:
+                        binding = "Mouse1";
+                        break;
+                    case SDL_BUTTON_MIDDLE:
+                        binding = "Mouse2";
+                        break;
+                    case SDL_BUTTON_RIGHT:
+                        binding = "Mouse3";
+                        break;
+                    default:
+                        break;
                 }
                 if (!binding.empty()) break;
             }
@@ -209,8 +213,10 @@ bool InputManager::HandleFocusKeys(const SDL_Event& e) {
     SDL_Keycode sym = e.key.keysym.sym;
 
     // Alt -> cycle focus (only when debug UI is visible)
-    if ((sym == SDLK_LALT || sym == SDLK_RALT) && m_uiLayer && m_uiLayer->IsDebugVisible()) {
-        SetFocus(m_focus == FocusState::Gameplay ? FocusState::UI : FocusState::Gameplay);
+    if ((sym == SDLK_LALT || sym == SDLK_RALT) && m_uiLayer &&
+        m_uiLayer->IsDebugVisible()) {
+        SetFocus(m_focus == FocusState::Gameplay ? FocusState::UI
+                                                 : FocusState::Gameplay);
         return true;
     }
 
@@ -232,7 +238,6 @@ bool InputManager::HandleFocusKeys(const SDL_Event& e) {
 void InputManager::PollAndDispatch() {
     SDL_Event e;
     while (SDL_PollEvent(&e)) {
-
         // 0. Always handle SDL_QUIT
         if (e.type == SDL_QUIT) {
             ActionEvent ae{Action::Quit, ActionState::Pressed};
@@ -241,7 +246,8 @@ void InputManager::PollAndDispatch() {
         }
 
         // 0.5 Handle window close (main window) even when viewports are active
-        if (e.type == SDL_WINDOWEVENT && e.window.event == SDL_WINDOWEVENT_CLOSE) {
+        if (e.type == SDL_WINDOWEVENT &&
+            e.window.event == SDL_WINDOWEVENT_CLOSE) {
             if (m_mainWindowId != 0 && e.window.windowID == m_mainWindowId) {
                 ActionEvent ae{Action::Quit, ActionState::Pressed};
                 if (m_gameplayLayer) m_gameplayLayer->OnAction(ae);
@@ -260,69 +266,71 @@ void InputManager::PollAndDispatch() {
             if (m_uiLayer) m_uiLayer->OnRawEvent(e);
 
             // Click on empty area -> switch to gameplay
-            if (e.type == SDL_MOUSEBUTTONDOWN && e.button.button == SDL_BUTTON_LEFT) {
+            if (e.type == SDL_MOUSEBUTTONDOWN &&
+                e.button.button == SDL_BUTTON_LEFT) {
                 if (m_uiLayer && !m_uiLayer->IsMouseOverUI()) {
                     SetFocus(FocusState::Gameplay);
                 }
             }
-            continue;   // UI has focus -- skip gameplay entirely
+            continue;  // UI has focus -- skip gameplay entirely
         }
 
-        // 3. Gameplay focus: translate SDL -> ActionEvent, send to gameplay only
+        // 3. Gameplay focus: translate SDL -> ActionEvent, send to gameplay
+        // only
         //    (always update held-state so IsActionHeld stays correct)
         ActionEvent ae{};
         bool hasAction = false;
 
         switch (e.type) {
-        case SDL_KEYDOWN: {
-            if (e.key.repeat) break;
-            auto it = m_keyToAction.find(e.key.keysym.sym);
-            if (it != m_keyToAction.end()) {
-                ae.action = it->second;
+            case SDL_KEYDOWN: {
+                if (e.key.repeat) break;
+                auto it = m_keyToAction.find(e.key.keysym.sym);
+                if (it != m_keyToAction.end()) {
+                    ae.action = it->second;
+                    ae.state = ActionState::Pressed;
+                    m_actionState[static_cast<size_t>(ae.action)] = true;
+                    hasAction = true;
+                }
+                break;
+            }
+            case SDL_KEYUP: {
+                auto it = m_keyToAction.find(e.key.keysym.sym);
+                if (it != m_keyToAction.end()) {
+                    ae.action = it->second;
+                    ae.state = ActionState::Released;
+                    m_actionState[static_cast<size_t>(ae.action)] = false;
+                    hasAction = true;
+                }
+                break;
+            }
+            case SDL_MOUSEBUTTONDOWN: {
+                auto it = m_mouseToAction.find(e.button.button);
+                if (it != m_mouseToAction.end()) {
+                    ae.action = it->second;
+                    ae.state = ActionState::Pressed;
+                    hasAction = true;
+                }
+                break;
+            }
+            case SDL_MOUSEBUTTONUP: {
+                auto it = m_mouseToAction.find(e.button.button);
+                if (it != m_mouseToAction.end()) {
+                    ae.action = it->second;
+                    ae.state = ActionState::Released;
+                    hasAction = true;
+                }
+                break;
+            }
+            case SDL_MOUSEMOTION: {
+                ae.action = Action::LookDelta;
                 ae.state = ActionState::Pressed;
-                m_actionState[static_cast<size_t>(ae.action)] = true;
+                ae.x = static_cast<float>(e.motion.xrel);
+                ae.y = static_cast<float>(e.motion.yrel);
                 hasAction = true;
+                break;
             }
-            break;
-        }
-        case SDL_KEYUP: {
-            auto it = m_keyToAction.find(e.key.keysym.sym);
-            if (it != m_keyToAction.end()) {
-                ae.action = it->second;
-                ae.state = ActionState::Released;
-                m_actionState[static_cast<size_t>(ae.action)] = false;
-                hasAction = true;
-            }
-            break;
-        }
-        case SDL_MOUSEBUTTONDOWN: {
-            auto it = m_mouseToAction.find(e.button.button);
-            if (it != m_mouseToAction.end()) {
-                ae.action = it->second;
-                ae.state = ActionState::Pressed;
-                hasAction = true;
-            }
-            break;
-        }
-        case SDL_MOUSEBUTTONUP: {
-            auto it = m_mouseToAction.find(e.button.button);
-            if (it != m_mouseToAction.end()) {
-                ae.action = it->second;
-                ae.state = ActionState::Released;
-                hasAction = true;
-            }
-            break;
-        }
-        case SDL_MOUSEMOTION: {
-            ae.action = Action::LookDelta;
-            ae.state = ActionState::Pressed;
-            ae.x = static_cast<float>(e.motion.xrel);
-            ae.y = static_cast<float>(e.motion.yrel);
-            hasAction = true;
-            break;
-        }
-        default:
-            break;
+            default:
+                break;
         }
 
         if (hasAction && m_gameplayLayer) {

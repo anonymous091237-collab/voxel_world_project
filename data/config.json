@@ -21,7 +21,7 @@
         "width": 1000
     },
     "world": {
-        "save_path": "dependencies/saves/myworld",
+        "save_path": "data/saves/myworld",
         "seed": 4455616236
     }
 }

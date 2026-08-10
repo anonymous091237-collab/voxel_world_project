@@ -1,19 +1,19 @@
-[submodule "dependencies/SDL2"]
-	path = dependencies/SDL2
+[submodule "deps/SDL2"]
+	path = deps/SDL2
 	url = https://github.com/libsdl-org/SDL
-[submodule "dependencies/glew-cmake"]
-	path = dependencies/glew-cmake
+[submodule "deps/glew-cmake"]
+	path = deps/glew-cmake
 	url = https://github.com/Perlmint/glew-cmake
-[submodule "dependencies/glm"]
-	path = dependencies/glm
+[submodule "deps/glm"]
+	path = deps/glm
 	url = https://github.com/g-truc/glm
-[submodule "dependencies/stb"]
-	path = dependencies/stb
+[submodule "deps/stb"]
+	path = deps/stb
 	url = https://github.com/nothings/stb
-[submodule "dependencies/json"]
-	path = dependencies/json
+[submodule "deps/json"]
+	path = deps/json
 	url = https://github.com/nlohmann/json
-[submodule "dependencies/imgui"]
-	path = dependencies/imgui
+[submodule "deps/imgui"]
+	path = deps/imgui
 	url = https://github.com/ocornut/imgui.git
 	branch = docking

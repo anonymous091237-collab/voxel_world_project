@@ -1,5 +1,7 @@
-#include "app.h"
 #include <GL/glew.h>
+
+#include "app.h"
+
 
 // --- Action method implementations for App ---
 
@@ -14,22 +16,18 @@ void App::TogglePause() {
 
 void App::TryBreakBlock() {
     if (!paused && player->eyes.isFacingBlock) {
-        myWorld->BreakBlock(
-            static_cast<int>(player->eyes.facingBlockPos.x),
-            static_cast<int>(player->eyes.facingBlockPos.y),
-            static_cast<int>(player->eyes.facingBlockPos.z)
-        );
+        myWorld->BreakBlock(static_cast<int>(player->eyes.facingBlockPos.x),
+                            static_cast<int>(player->eyes.facingBlockPos.y),
+                            static_cast<int>(player->eyes.facingBlockPos.z));
     }
 }
 
 void App::TryPlaceTree() {
     if (player->eyes.isFacingBlock) {
-        myWorld->PlaceTree(
-            oakTree,
-            static_cast<int>(player->eyes.facingBlockPos.x),
-            static_cast<int>(player->eyes.facingBlockPos.y),
-            static_cast<int>(player->eyes.facingBlockPos.z)
-        );
+        myWorld->PlaceTree(*oakTree,
+                           static_cast<int>(player->eyes.facingBlockPos.x),
+                           static_cast<int>(player->eyes.facingBlockPos.y),
+                           static_cast<int>(player->eyes.facingBlockPos.z));
     }
 }
 
@@ -63,7 +61,8 @@ void App::DebugBoostUp() {
 }
 
 void App::DebugBoostForward() {
-    player->velocity = glm::normalize(glm::vec3(player->eyes.Front.x, 0.0f, player->eyes.Front.z)) * glm::vec3(50);
+    player->velocity =
+        glm::normalize(glm::vec3(player->eyes.Front.x, 0.0f, player->eyes.Front.z)) * glm::vec3(50);
 }
 
 void App::ProcessMouseLook(float xrel, float yrel) {

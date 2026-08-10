@@ -3,15 +3,13 @@
 /bin/
 /out/
 .gitignore
+data/saves/myworld
+
 # Ignore SDL, OpenGL, GLEW, GLM libraries
 .vscode
-dependencies
-dependencies/lib/
-dependencies/include/
-!dependencies/saves/myworld
+deps
 
-# Ignore saved worlds
-dependencies/saves/myworld/
+
 
 # Ignore executables and installers
 *.exe

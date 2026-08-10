@@ -1,11 +1,11 @@
 #pragma once
 #include <GL/glew.h>
+
+#include <array>
 #include <fstream>
-#include <sstream>
 #include <iostream>
+#include <sstream>
 #include <string>
-
-
 
 inline std::string readFile(const std::string& path) {
     std::ifstream file(path);
@@ -24,24 +24,36 @@ inline GLuint compileShader(const std::string& source, GLenum type) {
     GLint success;
     glGetShaderiv(shader, GL_COMPILE_STATUS, &success);
 
-    if (!success) {
-        char infoLog[512];
-        glGetShaderInfoLog(shader, 512, nullptr, infoLog);
-        std::cerr << "Shader compile error: " << infoLog << std::endl;
+    if (success == GL_FALSE) {
+        const auto buf_size = 512;
+        std::array<char, buf_size> infoLog;
+
+        glGetShaderInfoLog(shader, buf_size, nullptr, infoLog.data());
+        std::cerr << "Shader compile error: " << infoLog.data() << '\n';
+        glDeleteShader(shader);
+        return GL_FALSE;
     }
 
     return shader;
 }
 
-inline GLuint loadShaderProgram(const std::string& vertexPath, const std::string& fragmentPath) {
-
+inline GLuint loadShaderProgram(const std::string& vertexPath,
+                                const std::string& fragmentPath) {
     // Read shader files
     std::string vertexCode = readFile(vertexPath);
     std::string fragmentCode = readFile(fragmentPath);
 
     // Compile shaders
     GLuint vertexShader = compileShader(vertexCode, GL_VERTEX_SHADER);
+    if (vertexShader == GL_FALSE) {
+        return GL_FALSE;
+    }
+
     GLuint fragmentShader = compileShader(fragmentCode, GL_FRAGMENT_SHADER);
+    if (fragmentShader == GL_FALSE) {
+        glDeleteShader(vertexShader);  // delete the previous shader
+        return GL_FALSE;
+    }
 
     // Create program
     GLuint program = glCreateProgram();
@@ -55,10 +67,11 @@ inline GLuint loadShaderProgram(const std::string& vertexPath, const std::string
     GLint success;
     glGetProgramiv(program, GL_LINK_STATUS, &success);
 
-    if (!success) {
-        char infoLog[512];
-        glGetProgramInfoLog(program, 512, nullptr, infoLog);
-        std::cerr << "Program linking error: " << infoLog << std::endl;
+    if (success == GL_FALSE) {
+        const auto buf_size = 512;
+        std::array<char, buf_size> infoLog;
+        glGetProgramInfoLog(program, buf_size, nullptr, infoLog.data());
+        std::cerr << "Program linking error: " << infoLog.data() << '\n';
     }
 
     // Cleanup

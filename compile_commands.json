@@ -1,0 +1,158 @@
+[
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\Events.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\Events.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/Events.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/Events.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\Rendering.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\Rendering.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/Rendering.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/Rendering.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\app.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\app.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/app.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/app.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\blockoutline.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\blockoutline.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/blockoutline.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/blockoutline.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\camera.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\camera.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/camera.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/camera.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\chunk.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\chunk.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/chunk.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/chunk.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\config_manager.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\config_manager.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/config_manager.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/config_manager.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\crosshair.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\crosshair.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/crosshair.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/crosshair.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\debug_ui.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\debug_ui.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/debug_ui.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/debug_ui.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\gameplay_layer.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\gameplay_layer.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/gameplay_layer.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/gameplay_layer.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\input_manager.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\input_manager.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/input_manager.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/input_manager.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\main.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\main.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/main.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/main.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\mesh.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\mesh.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/mesh.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/mesh.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\physics.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\physics.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/physics.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/physics.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\render_graph.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\render_graph.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/render_graph.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/render_graph.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\texture_loader.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\texture_loader.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/texture_loader.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/texture_loader.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\sources\\world_gen.cpp.obj -c C:\\Dev\\voxel_world_project\\sources\\world_gen.cpp",
+  "file": "C:/Dev/voxel_world_project/sources/world_gen.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/sources/world_gen.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\imgui.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\imgui.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/imgui.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/imgui.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\imgui_demo.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\imgui_demo.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/imgui_demo.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/imgui_demo.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\imgui_draw.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\imgui_draw.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/imgui_draw.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/imgui_draw.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\imgui_tables.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\imgui_tables.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/imgui_tables.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/imgui_tables.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\imgui_widgets.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\imgui_widgets.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/imgui_widgets.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/imgui_widgets.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\backends\\imgui_impl_sdl2.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\backends\\imgui_impl_sdl2.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/backends/imgui_impl_sdl2.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/backends/imgui_impl_sdl2.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\g++.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/VoxelWorld.dir/includes_CXX.rsp -g -std=c++17 -Wall -Wextra -g -O0 -o CMakeFiles\\VoxelWorld.dir\\deps\\imgui\\backends\\imgui_impl_opengl3.cpp.obj -c C:\\Dev\\voxel_world_project\\deps\\imgui\\backends\\imgui_impl_opengl3.cpp",
+  "file": "C:/Dev/voxel_world_project/deps/imgui/backends/imgui_impl_opengl3.cpp",
+  "output": "CMakeFiles/VoxelWorld.dir/deps/imgui/backends/imgui_impl_opengl3.cpp.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build/deps/glew-cmake",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe -DGLEW_NO_GLU -DGLEW_STATIC -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS @CMakeFiles/libglew_static.dir/includes_C.rsp -g -o CMakeFiles\\libglew_static.dir\\src\\glew.c.obj -c C:\\Dev\\voxel_world_project\\deps\\glew-cmake\\src\\glew.c",
+  "file": "C:/Dev/voxel_world_project/deps/glew-cmake/src/glew.c",
+  "output": "deps/glew-cmake/CMakeFiles/libglew_static.dir/src/glew.c.obj"
+},
+{
+  "directory": "C:/Dev/voxel_world_project/build/deps/glew-cmake",
+  "command": "C:\\ProgramData\\mingw64\\mingw64\\bin\\gcc.exe -DGLEW_BUILD -DGLEW_NO_GLU -DVC_EXTRALEAN -DWIN32_MEAN_AND_LEAN -D_CRT_SECURE_NO_WARNINGS -Dlibglew_shared_EXPORTS @CMakeFiles/libglew_shared.dir/includes_C.rsp -g -o CMakeFiles\\libglew_shared.dir\\src\\glew.c.obj -c C:\\Dev\\voxel_world_project\\deps\\glew-cmake\\src\\glew.c",
+  "file": "C:/Dev/voxel_world_project/deps/glew-cmake/src/glew.c",
+  "output": "deps/glew-cmake/CMakeFiles/libglew_shared.dir/src/glew.c.obj"
+}
+]

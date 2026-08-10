@@ -1,14 +1,16 @@
 #pragma once
-#include "camera.h"
 #include <iostream>
 
-class InputManager; // forward declaration
+#include "camera.h"
+#include "common.hpp"
 
-uint8_t GetBlock(World& world, glm::vec3 blockPos);
+class InputManager;  // forward declaration
+
+BlockID GetBlock(World& world, glm::vec3 blockPos);
+
 // Anything and everything related to the player experience
 class Player {
-public:
-
+   public:
     // Movement parameters
     float WALK_ACCEL;
     float AIR_ACCEL;
@@ -39,14 +41,6 @@ public:
     int EndY;
 
 
-
-
-
-
-
-
-
-
     // This tells us how you view the world :)
     Camera eyes;
     // We use these two variable to smooth out movement
@@ -58,20 +52,11 @@ public:
     bool isSneaking = false;
     bool onGround = false;
     float walkBobTimer = 0.0f;
-    //glm::vec3 viewOffset = glm::vec3(0.0f); // Add this to your Camera Position in your render loop
-    
-    bool bodyCollision,HeadCollision,FeetCollision,inWAter;
-    // Constructor
+
+    bool bodyCollision, HeadCollision, FeetCollision, inWAter;
+
     Player();
-    // Movement
-    //void jump();
-    // Update player position per tick
-    //void update(World& world, bool inputSneak);
-    // update it per deltatime (smoother)
 
-
-    //void addVelocity(glm::vec3 direction, float speed);
-    
 
     void SetPosition(const InputManager& inputManager);
 
@@ -83,28 +68,19 @@ public:
     bool isInWater();
 
 
-
-
-
-
-
     // Internal helpers
     void applyGravityFriction();
-    //void moveHorizontal(World& world, float moveX, float moveZ);
+    // void moveHorizontal(World& world, float moveX, float moveZ);
 
-    //bool isFalling(World& world);
-    //void  Player::checkcollisons() ;
+    // bool isFalling(World& world);
+    // void  Player::checkcollisons() ;
 
 
-
-    World *world_ptr = nullptr;
-
+    World* world_ptr = nullptr;
 
     // Helper for rendering
     glm::vec3 getRenderPosition() const {
-    glm::vec3 p = eyes.Position ;//+ viewOffset;
-    return p;// glm::floor(p * 8192.0f) / 8192.0f;
+        glm::vec3 p = eyes.Position;  //+ viewOffset;
+        return p;                     // glm::floor(p * 8192.0f) / 8192.0f;
     }
-
-   // glm::vec3 getRenderPosition() const { return eyes.Position + viewOffset; }
 };

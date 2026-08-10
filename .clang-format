@@ -1,0 +1,23 @@
+BasedOnStyle: Google
+IndentWidth: 4
+
+AllowShortEnumsOnASingleLine: true
+
+ColumnLimit: 100
+
+AllowShortFunctionsOnASingleLine: Empty
+AllowShortIfStatementsOnASingleLine: Never
+AllowShortLoopsOnASingleLine: false
+AllowShortBlocksOnASingleLine: Never
+
+BinPackArguments: false
+BinPackParameters: false
+
+BreakBeforeBraces: Attach
+
+SpaceBeforeParens: ControlStatements
+
+KeepEmptyLinesAtTheStartOfBlocks: false
+MaxEmptyLinesToKeep: 2
+
+SeparateDefinitionBlocks: Always

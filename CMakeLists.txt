@@ -2,12 +2,12 @@
 cmake_minimum_required(VERSION 3.16)
 
 project(VoxelWorld LANGUAGES C CXX)
-
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
 # ---------------------------------------------------------
 # C++ Standard
 # ---------------------------------------------------------
 
-set(CMAKE_CXX_STANDARD 17)
+set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 set(CMAKE_CXX_EXTENSIONS OFF)
 
@@ -27,7 +27,7 @@ if(NOT CMAKE_CONFIGURATION_TYPES)
 endif()
 
 # ---------------------------------------------------------
-# Dependencies
+# deps
 # ---------------------------------------------------------
 
 find_package(OpenGL REQUIRED)
@@ -37,11 +37,11 @@ set(SDL_SHARED OFF CACHE BOOL "" FORCE)
 set(SDL_STATIC ON CACHE BOOL "" FORCE)
 set(SDL_TEST OFF CACHE BOOL "" FORCE)
 
-set(SDL2_DIR "${CMAKE_SOURCE_DIR}/dependencies/SDL2/lib/cmake/SDL2")
+set(SDL2_DIR "${CMAKE_SOURCE_DIR}/deps/SDL2/lib/cmake/SDL2")
 find_package(SDL2 CONFIG REQUIRED)
 # GLEW
 add_subdirectory(
-    "${CMAKE_SOURCE_DIR}/dependencies/glew-cmake"
+    "${CMAKE_SOURCE_DIR}/deps/glew-cmake"
     EXCLUDE_FROM_ALL
 )
 
@@ -57,7 +57,7 @@ file(GLOB_RECURSE SOURCES CONFIGURE_DEPENDS
 # ImGui
 # ---------------------------------------------------------
 
-set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/dependencies/imgui")
+set(IMGUI_DIR "${CMAKE_SOURCE_DIR}/deps/imgui")
 
 set(IMGUI_SOURCES
     "${IMGUI_DIR}/imgui.cpp"
@@ -76,6 +76,7 @@ set(IMGUI_SOURCES
 add_executable(VoxelWorld
     ${SOURCES}
     ${IMGUI_SOURCES}
+
 )
 
 # ---------------------------------------------------------
@@ -84,12 +85,12 @@ add_executable(VoxelWorld
 
 target_include_directories(VoxelWorld PRIVATE
     "${CMAKE_SOURCE_DIR}/headers"
-    "${CMAKE_SOURCE_DIR}/dependencies/glm"
-    "${CMAKE_SOURCE_DIR}/dependencies/stb"
-    "${CMAKE_SOURCE_DIR}/dependencies/json/single_include"
+    "${CMAKE_SOURCE_DIR}/deps/glm"
+    "${CMAKE_SOURCE_DIR}/deps/stb"
+    "${CMAKE_SOURCE_DIR}/deps/json/single_include"
 
 
-    "${CMAKE_SOURCE_DIR}/dependencies/SDL2/include"
+    "${CMAKE_SOURCE_DIR}/deps/SDL2/include"
 
     "${IMGUI_DIR}"
     "${IMGUI_DIR}/backends"
@@ -166,7 +167,7 @@ else()
 endif()
 add_custom_command(TARGET VoxelWorld POST_BUILD
     COMMAND ${CMAKE_COMMAND} -E copy_if_different
-        "${CMAKE_SOURCE_DIR}/dependencies/SDL2/bin/SDL2.dll"
+        "${CMAKE_SOURCE_DIR}/deps/SDL2/bin/SDL2.dll"
         "$<TARGET_FILE_DIR:VoxelWorld>"
 )
 # ---------------------------------------------------------

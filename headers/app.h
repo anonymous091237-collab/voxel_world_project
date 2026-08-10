@@ -6,32 +6,38 @@
 #include <memory>
 
 #include "blockoutline.h"
+#include "config_manager.h"
 #include "crosshair.h"
 #include "debug_ui.h"
+#include "gameplay_layer.h"
+#include "input_manager.h"
 #include "physics.h"
 #include "render_graph.h"
-#include "shader.h"
-#include "input_manager.h"
+#include "shader.hpp"
 #include "ui_layer.h"
-#include "gameplay_layer.h"
-#include "config_manager.h"
 
 // forward declarations
 typedef unsigned int GLuint;
 
-class App
-{
-  public:
-    bool gameInit();
+class App {
+   public:
+    bool Initialize();
     bool runGame();
     void exitGame();
 
     // --- Public action methods (called by GameplayLayer) ---
-    void RequestQuit()      { quit = true; }
+    void RequestQuit() {
+        quit = true;
+    }
+
     void TogglePause();
     void TryBreakBlock();
     void TryPlaceTree();
-    void ToggleWireframe()  { isTextureVisible = !isTextureVisible; }
+
+    void ToggleWireframe() {
+        isTextureVisible = !isTextureVisible;
+    }
+
     void ToggleAO();
     void ToggleZoom();
     void ToggleFullscreen();
@@ -39,14 +45,25 @@ class App
     void DebugBoostForward();
     void ProcessMouseLook(float xrel, float yrel);
 
-    Player& GetPlayer() { return *player; }
-    InputManager& GetInputManager() { return inputManager; }
-    const ConfigManager& GetConfigManager() const { return configManager; }
+    Player& GetPlayer() {
+        return *player;
+    }
 
-  private:
+    InputManager& GetInputManager() {
+        return inputManager;
+    }
+
+    const ConfigManager& GetConfigManager() const {
+        return configManager;
+    }
+
+   private:
     bool CreateShaders();
     void BuildRenderGraph();
-    void DrawText(const std::string &text, glm::ivec2 position, const std::string &color, float scale = 1.0f);
+    void DrawText(const std::string& text,
+                  glm::ivec2 position,
+                  const std::string& color,
+                  float scale = 1.0f);
     void UpdateChunkMeshes();
     void DrawWorldSolid();
     void DrawWorldWater();
@@ -55,10 +72,10 @@ class App
 
     int SCR_WIDTH = 1000;
     int SCR_HEIGHT = 800;
-    SDL_Window *window;
+    SDL_Window* window;
     SDL_GLContext context;
     // current player position
-    glm::vec3 *pos = nullptr;
+    glm::vec3* pos = nullptr;
     float TICK;
 
     std::unique_ptr<Crosshair> crosshair;
@@ -70,7 +87,7 @@ class App
     GLuint TextureArray;
     GLuint TextureArrayLocation;
     glm::vec3 skyColor;
-    uint8_t oakTree[5][7][5];
+    Structure* oakTree = nullptr;
 
     // if set to false greedy meshing will be used aswell
     bool AmbientOcclusion = true;
@@ -104,6 +121,6 @@ class App
 
     // --- Event system ---
     InputManager inputManager;
-    std::unique_ptr<UILayer>       uiLayer;
+    std::unique_ptr<UILayer> uiLayer;
     std::unique_ptr<GameplayLayer> gameplayLayer;
 };

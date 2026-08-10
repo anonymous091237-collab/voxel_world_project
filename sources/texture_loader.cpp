@@ -1,15 +1,17 @@
 #define STB_IMAGE_IMPLEMENTATION
 #include "texture_loader.h"
 
+#include <iostream>
 
-
-GLuint LoadTexture(const char* path, bool flip, int tileSize, int padding) {
+GLuint LoadTexture(const char* path, bool flip, int tileSize) {
     stbi_set_flip_vertically_on_load(flip);
 
-    int width, height, channels;
+    int width;
+    int height;
+    int channels;
     unsigned char* image_data = stbi_load(path, &width, &height, &channels, 0);
-    if (!image_data) {
-        std::cout << "Failed to load image: " << stbi_failure_reason() << std::endl;
+    if (image_data == nullptr) {
+        std::cout << "Failed to load image: " << stbi_failure_reason() << '\n';
         return 0;
     }
 
@@ -36,8 +38,10 @@ GLuint LoadTexture(const char* path, bool flip, int tileSize, int padding) {
     glGenerateMipmap(GL_TEXTURE_2D);
 
     // --- Texture filtering ---
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR); // trilinear
-    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);            // pixel perfect up close
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER,
+                    GL_LINEAR_MIPMAP_LINEAR);  // trilinear
+    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER,
+                    GL_NEAREST);  // pixel perfect up close
 
     // --- Wrapping mode ---
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT);
@@ -54,92 +58,61 @@ GLuint LoadTexture(const char* path, bool flip, int tileSize, int padding) {
     return textureID;
 }
 
-
-
 glm::vec3 hexToVec3(std::string hex) {
-    if(hex[0] == '#') hex = hex.substr(1);
+    if (hex[0] == '#')
+        hex = hex.substr(1);
     unsigned int rgb = std::stoul(hex, nullptr, 16);
     return glm::vec3(
-        ((rgb >> 16) & 0xFF) / 255.0f,
-        ((rgb >> 8) & 0xFF) / 255.0f,
-        (rgb & 0xFF) / 255.0f
-    );
+        ((rgb >> 16) & 0xFF) / 255.0f, ((rgb >> 8) & 0xFF) / 255.0f, (rgb & 0xFF) / 255.0f);
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 int BLOCK_TYPES[9][6] = {
     // AIR
-    { 0, 0, 0, 0, 0, 0 },
+    {0, 0, 0, 0, 0, 0},
 
     // GRASS
-    { grass_side, grass_side, grass_side, grass_side, grass_top, dirt},
+    {grass_side, grass_side, grass_side, grass_side, grass_top, dirt},
 
     // DIRT
-    { dirt, dirt, dirt, dirt, dirt, dirt },
+    {dirt, dirt, dirt, dirt, dirt, dirt},
 
     // STONE
-    { stone, stone, stone, stone, stone, stone },
+    {stone, stone, stone, stone, stone, stone},
 
     // GRAVEL
-    { gravel, gravel, gravel, gravel, gravel, gravel },
+    {gravel, gravel, gravel, gravel, gravel, gravel},
 
     // LEAVES
-    { oak_leaves, oak_leaves, oak_leaves, oak_leaves, oak_leaves, oak_leaves },
+    {oak_leaves, oak_leaves, oak_leaves, oak_leaves, oak_leaves, oak_leaves},
 
     // LOG
-    { oak_log_side, oak_log_side, oak_log_side, oak_log_side, oak_log_top, oak_log_top },
+    {oak_log_side, oak_log_side, oak_log_side, oak_log_side, oak_log_top, oak_log_top},
 
     // WATER
-    { water, water, water, water, water, water },
+    {water, water, water, water, water, water},
 
-    //SAND
-    { sand, sand, sand, sand, sand, sand }
-};
+    // SAND
+    {sand, sand, sand, sand, sand, sand}};
 
-
-
-
-
-
-
-//Text handeling
+// Text handeling
 
 // Handle Text rendering
 GlyphUV getGlyphUV(char c) {
+    int index = (unsigned char)c;
 
-    int index = (unsigned char)c; 
-    
     int col = index % CELLS_PER_ROW;
     int row = index / CELLS_PER_ROW;
 
     float u0 = (col * CELL_SIZE) / (float)ATLAS_SIZE;
     float u1 = u0 + (CELL_SIZE / (float)ATLAS_SIZE);
 
-
     float vTop = 1.0f - (row * CELL_SIZE) / (float)ATLAS_SIZE;
     float vBottom = 1.0f - ((row + 1) * CELL_SIZE) / (float)ATLAS_SIZE;
 
-    return { u0, vTop, u1, vBottom };
+    return {u0, vTop, u1, vBottom};
 }
 
-
-
-
-void CreateTextVBO_VAO(GLuint& textVAO,GLuint& textVBO) {
-
+void CreateTextVBO_VAO(GLuint& textVAO, GLuint& textVBO) {
     glGenVertexArrays(1, &textVAO);
     glGenBuffers(1, &textVBO);
 
@@ -148,33 +121,22 @@ void CreateTextVBO_VAO(GLuint& textVAO,GLuint& textVBO) {
 
     glBufferData(GL_ARRAY_BUFFER, 0, nullptr, GL_DYNAMIC_DRAW);
 
-    glEnableVertexAttribArray(0); // position
+    glEnableVertexAttribArray(0);  // position
     glVertexAttribPointer(0, 2, GL_FLOAT, GL_FALSE, sizeof(TextVertex), (void*)0);
 
-    glEnableVertexAttribArray(1); // uv
+    glEnableVertexAttribArray(1);  // uv
     glVertexAttribPointer(1, 2, GL_FLOAT, GL_FALSE, sizeof(TextVertex), (void*)(2 * sizeof(float)));
 
     glBindVertexArray(0);
 }
 
-
-
-
-
 void buildText(
 
-    const std::string& text,
-    float x,
-    float y,
-    float scale,
-    std::vector<TextVertex>& out
-) {
-
+    const std::string& text, float x, float y, float scale, std::vector<TextVertex>& out) {
     float cursorX = x;
 
     for (char c : text) {
         if (c == '\n') {
-
             y += CELL_SIZE * scale;
             cursorX = x;
             continue;
@@ -184,37 +146,35 @@ void buildText(
         float w = CELL_SIZE * scale;
         float h = CELL_SIZE * scale;
 
-        out.push_back({cursorX,     y,     uv.u0, uv.v0});
-        out.push_back({cursorX + w, y,     uv.u1, uv.v0});
+        out.push_back({cursorX, y, uv.u0, uv.v0});
+        out.push_back({cursorX + w, y, uv.u1, uv.v0});
         out.push_back({cursorX + w, y + h, uv.u1, uv.v1});
 
-        out.push_back({cursorX,     y,     uv.u0, uv.v0});
+        out.push_back({cursorX, y, uv.u0, uv.v0});
         out.push_back({cursorX + w, y + h, uv.u1, uv.v1});
-        out.push_back({cursorX,     y + h, uv.u0, uv.v1});
+        out.push_back({cursorX, y + h, uv.u0, uv.v1});
         cursorX += w;
-
     }
-
 }
 
-
-
-
-
 void GenTexArrays(GLuint& texArray) {
-    std::vector<std::string> paths = {
-        "dependencies/assets/stone.png", "dependencies/assets/dirt.png",
-        "dependencies/assets/grass_side.png", "dependencies/assets/grass_top.png",
-        "dependencies/assets/water.png", "dependencies/assets/gravel.png",
-        "dependencies/assets/oak_log_side.png", "dependencies/assets/oak_log_top.png",
-        "dependencies/assets/oak_leaves.png", "dependencies/assets/sand.png"
-    };
+    std::vector<std::string> paths = {"data/assets/stone.png",
+                                      "data/assets/dirt.png",
+                                      "data/assets/grass_side.png",
+                                      "data/assets/grass_top.png",
+                                      "data/assets/water.png",
+                                      "data/assets/gravel.png",
+                                      "data/assets/oak_log_side.png",
+                                      "data/assets/oak_log_top.png",
+                                      "data/assets/oak_leaves.png",
+                                      "data/assets/sand.png"};
 
     int width, height, channels;
     stbi_set_flip_vertically_on_load(true);
 
     unsigned char* firstData = stbi_load(paths[0].c_str(), &width, &height, &channels, 4);
-    if (!firstData) return;
+    if (!firstData)
+        return;
 
     int mipLevels = 1 + (int)std::floor(std::log2(std::max(width, height)));
 
@@ -226,7 +186,17 @@ void GenTexArrays(GLuint& texArray) {
     for (int i = 0; i < (int)paths.size(); i++) {
         unsigned char* imageData = stbi_load(paths[i].c_str(), &width, &height, &channels, 4);
         if (imageData) {
-            glTexSubImage3D(GL_TEXTURE_2D_ARRAY, 0, 0, 0, i, width, height, 1, GL_RGBA, GL_UNSIGNED_BYTE, imageData);
+            glTexSubImage3D(GL_TEXTURE_2D_ARRAY,
+                            0,
+                            0,
+                            0,
+                            i,
+                            width,
+                            height,
+                            1,
+                            GL_RGBA,
+                            GL_UNSIGNED_BYTE,
+                            imageData);
             stbi_image_free(imageData);
         }
     }
@@ -238,9 +208,8 @@ void GenTexArrays(GLuint& texArray) {
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_BASE_LEVEL, 0);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_LEVEL, mipLevels - 1);
 
-    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_LINEAR_MIPMAP_LINEAR);
+    glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MIN_FILTER, GL_NEAREST_MIPMAP_LINEAR);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_S, GL_REPEAT);
     glTexParameteri(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_WRAP_T, GL_REPEAT);
     glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_LOD_BIAS, 0.4f);
@@ -249,26 +218,26 @@ void GenTexArrays(GLuint& texArray) {
         float maxAniso;
         glGetFloatv(GL_MAX_TEXTURE_MAX_ANISOTROPY_EXT, &maxAniso);
 
-        glTexParameterf(GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(8.0f, maxAniso));
-
+        glTexParameterf(
+            GL_TEXTURE_2D_ARRAY, GL_TEXTURE_MAX_ANISOTROPY_EXT, std::min(1.0f, maxAniso));
     }
 }
 
-
-
-void DrawString(
-    const std::string& text,
-    float x, float y, float scale,
-    const std::string& hexColor,
-    GLuint textVAO, GLuint textVBO, GLuint fontTex,
-    GLuint& shader, 
-    int windowWidth, int windowHeight
-) {
+void DrawString(const std::string& text,
+                float x,
+                float y,
+                float scale,
+                const std::string& hexColor,
+                GLuint textVAO,
+                GLuint textVBO,
+                GLuint fontTex,
+                GLuint& shader,
+                int windowWidth,
+                int windowHeight) {
     std::vector<TextVertex> vertices;
     float cursorX = x;
 
     for (char c : text) {
-
         if (c == '\n') {
             y += 16 * scale;
             cursorX = x;
@@ -279,31 +248,34 @@ void DrawString(
         float w = CELL_SIZE * scale;
         float h = CELL_SIZE * scale;
 
-        vertices.push_back({cursorX,       y,     uv.u0, uv.v0});
-        vertices.push_back({cursorX+w,     y,     uv.u1, uv.v0});
-        vertices.push_back({cursorX+w,   y+h,     uv.u1, uv.v1});
+        vertices.push_back({cursorX, y, uv.u0, uv.v0});
+        vertices.push_back({cursorX + w, y, uv.u1, uv.v0});
+        vertices.push_back({cursorX + w, y + h, uv.u1, uv.v1});
 
-        vertices.push_back({cursorX,       y,     uv.u0, uv.v0});
-        vertices.push_back({cursorX+w,   y+h,     uv.u1, uv.v1});
-        vertices.push_back({cursorX,     y+h,     uv.u0, uv.v1});
-        
-        cursorX += 14* scale;
+        vertices.push_back({cursorX, y, uv.u0, uv.v0});
+        vertices.push_back({cursorX + w, y + h, uv.u1, uv.v1});
+        vertices.push_back({cursorX, y + h, uv.u0, uv.v1});
+
+        cursorX += 14 * scale;
     }
 
-    if (vertices.empty()) return;
+    if (vertices.empty())
+        return;
 
-    glDisable(GL_DEPTH_TEST);  
-    glDisable(GL_CULL_FACE);   
+    glDisable(GL_DEPTH_TEST);
+    glDisable(GL_CULL_FACE);
     glEnable(GL_BLEND);
     glBlendFunc(GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-    
     glUseProgram(shader);
 
-    glUniform2f(glGetUniformLocation(shader, "screenSize"), (float)windowWidth,(float)windowHeight);
-    glUniform3f(glGetUniformLocation(shader,"textColor"), hexToVec3(hexColor).r, hexToVec3(hexColor).g, hexToVec3(hexColor).b);
+    glUniform2f(
+        glGetUniformLocation(shader, "screenSize"), (float)windowWidth, (float)windowHeight);
+    glUniform3f(glGetUniformLocation(shader, "textColor"),
+                hexToVec3(hexColor).r,
+                hexToVec3(hexColor).g,
+                hexToVec3(hexColor).b);
 
-    
     glActiveTexture(GL_TEXTURE0);
     glBindTexture(GL_TEXTURE_2D, fontTex);
 
@@ -311,12 +283,12 @@ void DrawString(
 
     glBindVertexArray(textVAO);
     glBindBuffer(GL_ARRAY_BUFFER, textVBO);
-    glBufferData(GL_ARRAY_BUFFER, vertices.size() * sizeof(TextVertex), vertices.data(), GL_DYNAMIC_DRAW);
+    glBufferData(
+        GL_ARRAY_BUFFER, vertices.size() * sizeof(TextVertex), vertices.data(), GL_DYNAMIC_DRAW);
 
     glDrawArrays(GL_TRIANGLES, 0, vertices.size());
 
-
-    glEnable(GL_DEPTH_TEST); 
+    glEnable(GL_DEPTH_TEST);
     glEnable(GL_CULL_FACE);
     glDisable(GL_BLEND);
     glBindVertexArray(0);

@@ -90,6 +90,7 @@ const std::array<float, 1000> specialFunc = {
     0.999, 0.999, 0.999, 0.999, 0.999, 1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,
     1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,
     1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0,   1.0};
+uint64_t g_worldSeed = 4455616236ULL;
 
 void SetWorldSeed(uint64_t seed) {
     g_worldSeed = seed;
@@ -103,9 +104,8 @@ class PerlinNoise;
 //================================================================
 //
 //================================================================
-Chunk::Chunk(int a, int b) : cx(a), cz(b) {
+Chunk::Chunk(ivecXZ chunk_pos) : pos(chunk_pos) {
     blocks.fill(BlockID::AIR);
-    chunkOffset = glm::vec3(cx * CHUNK_WIDTH, 0, cz * CHUNK_DEPTH);
 }
 
 //================================================================
@@ -223,23 +223,21 @@ void PlaceTreeC(World& w, const Structure& tree, int worldX, int worldY, int wor
                     continue;
                 }
 
-                int cx;
-                int cz;
-                ChunkPos((float)wx, (float)wz, cx, cz);
+                const ivecXZ chunkPos = ChunkPos((float)wx, (float)wz);
 
-                uint64_t key = ChunkKey(cx, cz);
+                const uint64_t key = ChunkKey(chunkPos);
 
                 auto it = w.Chunks.find(key);
 
                 if (it == w.Chunks.end()) {
-                    w.CreateChunk(cx, cz);
+                    w.CreateChunk(chunkPos);
                     it = w.Chunks.find(key);
                 }
 
                 Chunk* chunk = &it->second;
 
-                int lx = wx - (cx * CHUNK_WIDTH);
-                int lz = wz - (cz * CHUNK_DEPTH);
+                int lx = wx - (chunkPos.x * CHUNK_WIDTH);
+                int lz = wz - (chunkPos.z * CHUNK_DEPTH);
 
                 if (lx < 0 || lx >= CHUNK_WIDTH || lz < 0 || lz >= CHUNK_DEPTH) {
                     continue;
@@ -257,8 +255,8 @@ void PlaceTreeC(World& w, const Structure& tree, int worldX, int worldY, int wor
 //================================================================
 uint8_t Chunk::CalculateHeight(
     PerlinNoise& perlin, int localX, int localZ, int& worldX, int& worldZ, bool& tree) {
-    worldX = localX + (cx * CHUNK_WIDTH);
-    worldZ = localZ + (cz * CHUNK_DEPTH);
+    worldX = localX + (pos.x * CHUNK_WIDTH);
+    worldZ = localZ + (pos.z * CHUNK_DEPTH);
     const float continent = perlin.FBM({.x = (float)worldX, .y = (float)worldZ},
                                        CONTINENT_OCTAVES,
                                        CONTINENT_LACUNARITY,

@@ -1,20 +1,23 @@
 #include "app.h"
 
-
-void App::DrawText(const std::string& text, glm::ivec2 position,const std::string& color, float scale) {
+void App::DrawText(const std::string& text,
+                   glm::ivec2 position,
+                   const std::string& color,
+                   float scale) {
     DrawString(
-        
-        text,position.x, position.y, scale,color,
-        textVAO, textVBO, atlasTex,
-        textShader, SCR_WIDTH, SCR_HEIGHT
-    );
+
+        text,
+        position.x,
+        position.y,
+        scale,
+        color,
+        textVAO,
+        textVBO,
+        atlasTex,
+        textShader,
+        SCR_WIDTH,
+        SCR_HEIGHT);
 }
-
-
-
-
-
-
 
 void App::UpdateChunkMeshes() {
     int MaxUpdates = 3;
@@ -23,25 +26,22 @@ void App::UpdateChunkMeshes() {
     meshUpdatesThisFrame = 0;
 
     for (auto& pair : myWorld->Chunks) {
-        Chunk &chunk = pair.second;
-        //LOD = ComputeLOD(*pos,chunk.cx,chunk.cz);
+        Chunk& chunk = pair.second;
+        // LOD = ComputeLOD(*pos,chunk.cx,chunk.cz);
 
-        if (i < MaxUpdates ){
-            if((chunk.dirty && chunk.data)) {
-
+        if (i < MaxUpdates) {
+            if ((chunk.dirty && chunk.data)) {
                 i++;
                 meshUpdatesThisFrame++;
-                //chunk.currentLOD = LOD;
-                chunk.UpdateMeshWithAO(myWorld->Chunks, *pos);
+                // chunk.currentLOD = LOD;
+                chunk.UpdateMeshWithAO(myWorld->Chunks);  //, *pos);
                 chunk.dirty = false;
-                //myWorld->UpdateSuperChunkMesh(chunk.cx, chunk.cz);
-        
+                // myWorld->UpdateSuperChunkMesh(chunk.cx, chunk.cz);
+
             } else if (!chunk.data) {
-
-                chunk.GenerateChunkData(*myWorld,oakTree);
-                myWorld->notifyNeighbors(chunk.cx,chunk.cz);
+                chunk.GenerateTerrain(*myWorld, *oakTree);
+                myWorld->notifyNeighbors(chunk.pos);
                 chunk.data = true;
-
             }
         }
     }
@@ -60,4 +60,3 @@ void App::DrawWorldWater() {
     }
     glBindVertexArray(0);
 }
-
